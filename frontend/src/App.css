@@ -27,6 +27,17 @@
   gap: 1rem;
 }
 
+.header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header-row .btn {
+  white-space: nowrap;
+}
+
 .intro {
   color: var(--muted);
   margin: -0.5rem 0 0.5rem;

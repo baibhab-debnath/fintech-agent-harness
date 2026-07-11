@@ -10,9 +10,19 @@ const API_URL =
   "http://localhost:2024";
 
 function App() {
+  // Controlled threadId (rather than letting useStream auto-generate one)
+  // so "New chat" can force a completely fresh thread on demand — the
+  // escape hatch for when a run's connection drops mid-flight (server
+  // restart, rate limit, etc.) and stream.isLoading never gets reset back
+  // to false, leaving the input stuck disabled with no way to recover
+  // short of a full page reload.
+  const [threadId, setThreadId] = useState<string | null>(null);
+
   const stream = useStream<AnalystDeskState, PublishMemoInterruptValue>({
     apiUrl: API_URL,
     assistantId: "analyst_desk",
+    threadId: threadId ?? undefined,
+    onThreadId: setThreadId,
   });
 
   // stream.submit()/respond() reject on connection failure (e.g. the
@@ -39,13 +49,25 @@ function App() {
       .catch((error: unknown) => setConnectionError(error));
   }
 
+  function handleNewChat() {
+    setThreadId(null);
+    setConnectionError(undefined);
+  }
+
   return (
     <main className="app">
-      <h1>Analyst Desk</h1>
-      <p className="intro">
-        Ask the lead agent to research a company — it delegates to three
-        subagents and pauses for your approval before publishing a memo.
-      </p>
+      <div className="header-row">
+        <div>
+          <h1>Analyst Desk</h1>
+          <p className="intro">
+            Ask the lead agent to research a company — it delegates to three
+            subagents and pauses for your approval before publishing a memo.
+          </p>
+        </div>
+        <button type="button" className="btn btn-ghost" onClick={handleNewChat}>
+          New chat
+        </button>
+      </div>
       <ChatFeed
         messages={stream.messages}
         toolCalls={stream.toolCalls}
