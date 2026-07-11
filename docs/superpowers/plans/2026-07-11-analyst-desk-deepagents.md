@@ -472,8 +472,6 @@ import pytest
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
-from agent import build_agent
-
 pytestmark = pytest.mark.skipif(
     not os.environ.get("OPENAI_API_KEY"),
     reason="requires OPENAI_API_KEY for a real LLM call",
@@ -482,6 +480,11 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.mark.parametrize("ticker", ["COST", "NVDA"])
 def test_full_run_produces_approved_memo(tmp_path, monkeypatch, ticker):
+    # Imported here, not at module level: importing `agent` constructs the
+    # OpenAI client immediately, which would blow up at collection time
+    # (before skipif can apply) when OPENAI_API_KEY is unset.
+    from agent import build_agent
+
     monkeypatch.chdir(tmp_path)
     agent = build_agent(checkpointer=MemorySaver())
     config = {"configurable": {"thread_id": f"test-{ticker}"}}
