@@ -13,6 +13,7 @@
   "dependencies": {
     "@langchain/langgraph-sdk": "^1.9.25",
     "@langchain/react": "^1.0.26",
+    "marked": "^18.0.6",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
   },

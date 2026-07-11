@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { AssembledToolCall } from "@langchain/react";
 import type { PublishMemoArgs } from "../types";
+import { Markdown } from "./Markdown";
 
 interface PublishMemoCardProps {
   toolCall: AssembledToolCall;
@@ -17,7 +18,7 @@ export function PublishMemoCard({ toolCall, onApprove, onReject }: PublishMemoCa
     return (
       <div className="card memo-card">
         <h3 className="card-title">Memo published — {args.ticker}</h3>
-        <pre className="memo-preview">{args.memo_markdown}</pre>
+        <Markdown content={args.memo_markdown} />
       </div>
     );
   }
@@ -25,7 +26,7 @@ export function PublishMemoCard({ toolCall, onApprove, onReject }: PublishMemoCa
   return (
     <div className="card memo-card memo-card-pending">
       <h3 className="card-title">Approve memo for {args.ticker}?</h3>
-      <pre className="memo-preview">{args.memo_markdown}</pre>
+      <Markdown content={args.memo_markdown} />
       {rejecting ? (
         <div className="reject-form">
           <textarea
