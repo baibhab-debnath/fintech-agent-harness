@@ -37,7 +37,21 @@ ticker (`COST` or `NVDA`), watch the lead agent's todo list populate,
 watch three parallel `task` calls fan out to the subagents, watch it pause
 at the `publish_memo` interrupt, approve, watch it finish.
 
+## Run the CLI
+
+The reliable path — `run.py` calls the agent directly in-process and
+never touches the `langgraph dev` HTTP server, so it can't hit the
+server hang described below:
+
+```bash
+python run.py COST
+# or, to skip the interactive prompt:
+python run.py NVDA --auto-approve
+```
+
 ## Run the frontend
+
+The visual bonus, if the server cooperates:
 
 ```bash
 cd frontend
@@ -52,15 +66,15 @@ COST and write an investment memo." into the chat box and send — watch
 the plan, subagent delegations, and the approval card appear as chat
 cards in order. Approve or reject the memo when prompted.
 
-## Run the CLI
-
-A terminal fallback if the frontend or `npm` isn't available:
-
-```bash
-python run.py COST
-# or, to skip the interactive prompt:
-python run.py NVDA --auto-approve
-```
+**Known issue:** `langgraph dev`'s in-memory server (single worker, not
+built for concurrency — it says so in its own startup banner) can
+deadlock mid-run on this subagent-heavy workload: the process stays
+alive but stops responding to everything, including unrelated requests,
+with no error and no further log output. Confirmed on the latest
+available `langgraph-cli` (0.4.31) / `langgraph-api` (0.11.0) — not
+something fixable in this repo's code. If it happens: kill and restart
+`langgraph dev`. For anything where reliability matters more than the
+visual, use the CLI above instead.
 
 ## Demo script
 
