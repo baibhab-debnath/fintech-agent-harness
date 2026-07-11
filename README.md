@@ -74,8 +74,11 @@ python run.py NVDA --auto-approve
    feedback, e.g. "hedge the stance more." Watch the lead retry and
    re-request approval.
 5. After approving, run `git diff memory/AGENTS.md` in a terminal next
-   to Studio/CLI — show the new line the lead saved to memory on its
-   own, with no extra prompt engineering.
+   to Studio/CLI — show the new line the lead saved via
+   `save_house_preference`, a dedicated append-only tool (a live test run
+   showed that asking the model to hand-edit the file via the generic
+   `edit_file` tool was unreliable — sometimes a no-op, once outright
+   corrupted the file).
 6. Recap: `deepagents` gives you planning, delegation, a filesystem,
    skills, memory, and approval gates out of the box — the same
    primitives Fraud Guard wired by hand as explicit LangGraph nodes and
