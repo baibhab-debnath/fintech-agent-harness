@@ -54,9 +54,20 @@ python run.py NVDA --auto-approve
    memo finish.
 3. Submit `NVDA` — same flow, compare how the memo differs given NVDA's
    very different growth/valuation/risk profile versus COST.
-4. Recap: `deepagents` gives you planning, delegation, a filesystem, and
-   approval gates out of the box — the same primitives Fraud Guard wired
-   by hand as explicit LangGraph nodes and an `interrupt_before`.
+4. Submit `COST` again. At the `publish_memo` pause, reject with
+   feedback, e.g. "hedge the stance more." Watch the lead retry and
+   re-request approval.
+5. After approving, run `git diff memory/AGENTS.md` in a terminal next
+   to Studio/CLI — show the new line the lead saved to memory on its
+   own, with no extra prompt engineering.
+6. Recap: `deepagents` gives you planning, delegation, a filesystem,
+   skills, memory, and approval gates out of the box — the same
+   primitives Fraud Guard wired by hand as explicit LangGraph nodes and
+   an `interrupt_before`.
+
+**Before the next take:** run `git checkout memory/AGENTS.md` to reset
+memory to its seeded baseline — otherwise repeated demo runs compound
+each other's learned preferences.
 
 ## Architecture
 
@@ -102,6 +113,8 @@ run.py                              # CLI harness
 data/snapshots/
   COST/filing_10k.md, news.md, financials.json
   NVDA/filing_10k.md, news.md, financials.json
+skills/memo-house-style/SKILL.md   # progressive-disclosure memo formatting rules
+memory/AGENTS.md                   # persistent house preferences, editable by the agent
 docs/superpowers/specs/
   2026-07-11-analyst-desk-deepagents-design.md
 docs/superpowers/plans/
