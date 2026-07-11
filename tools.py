@@ -1,0 +1,65 @@
+import json
+from pathlib import Path
+
+SNAPSHOT_DIR = Path(__file__).parent / "data" / "snapshots"
+AVAILABLE_TICKERS = ["COST", "NVDA"]
+
+
+def _snapshot_path(ticker: str, filename: str) -> Path:
+    return SNAPSHOT_DIR / ticker.upper() / filename
+
+
+def _missing_ticker_message(ticker: str) -> str:
+    available = ", ".join(AVAILABLE_TICKERS)
+    return f"No snapshot for ticker '{ticker}'. Available tickers: {available}"
+
+
+def read_filing(ticker: str) -> str:
+    """Read the summarized 10-K filing for a ticker."""
+    path = _snapshot_path(ticker, "filing_10k.md")
+    if not path.exists():
+        return _missing_ticker_message(ticker)
+    return path.read_text()
+
+
+def read_news(ticker: str) -> str:
+    """Read recent news and sentiment summaries for a ticker."""
+    path = _snapshot_path(ticker, "news.md")
+    if not path.exists():
+        return _missing_ticker_message(ticker)
+    return path.read_text()
+
+
+def read_financials(ticker: str) -> str:
+    """Read raw reported financial figures (as a JSON string) for a ticker."""
+    path = _snapshot_path(ticker, "financials.json")
+    if not path.exists():
+        return _missing_ticker_message(ticker)
+    return path.read_text()
+
+
+def compute_ratios(financials_json: str) -> str:
+    """Compute revenue growth, net margin, and debt-to-equity from a financials JSON string."""
+    data = json.loads(financials_json)
+    revenue = data["revenue_usd_millions"]
+    prior_revenue = data["prior_year_revenue_usd_millions"]
+    net_income = data["net_income_usd_millions"]
+    total_debt = data["total_debt_usd_millions"]
+    total_equity = data["total_equity_usd_millions"]
+
+    ratios = {
+        "revenue_growth_pct": round((revenue - prior_revenue) / prior_revenue * 100, 2),
+        "net_margin_pct": round(net_income / revenue * 100, 2),
+        "debt_to_equity": round(total_debt / total_equity, 2),
+    }
+    return json.dumps(ratios, indent=2)
+
+
+def publish_memo(ticker: str, memo_markdown: str) -> str:
+    """Write the finalized investment memo for a ticker to memo/<TICKER>.md."""
+    ticker = ticker.upper()
+    memo_dir = Path("memo")
+    memo_dir.mkdir(exist_ok=True)
+    memo_path = memo_dir / f"{ticker}.md"
+    memo_path.write_text(memo_markdown)
+    return f"Memo published to {memo_path}"

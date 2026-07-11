@@ -1,0 +1,10 @@
+{
+  "ticker": "COST",
+  "fiscal_year": "FY2024 (ended Sept 2024)",
+  "note": "Approximate, illustrative figures based on public filings, rounded for demo purposes. Do not use for real financial decisions.",
+  "revenue_usd_millions": 254453,
+  "prior_year_revenue_usd_millions": 242290,
+  "net_income_usd_millions": 7367,
+  "total_debt_usd_millions": 5377,
+  "total_equity_usd_millions": 24646
+}
