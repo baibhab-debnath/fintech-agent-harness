@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useStream } from "@langchain/react";
 import { ChatFeed } from "./components/ChatFeed";
 import { ChatInput } from "./components/ChatInput";
@@ -14,16 +15,28 @@ function App() {
     assistantId: "analyst_desk",
   });
 
+  // stream.submit()/respond() reject on connection failure (e.g. the
+  // langgraph dev server isn't running) — left unhandled, that's a silent
+  // no-op: nothing in the UI reflects it, so it looks like the app just
+  // didn't respond to input at all. Surface it the same way as a mid-run
+  // error.
+  const [connectionError, setConnectionError] = useState<unknown>(undefined);
+
   function handleSubmit(text: string) {
-    void stream.submit({ messages: [{ role: "user", content: text }] });
+    setConnectionError(undefined);
+    stream
+      .submit({ messages: [{ role: "user", content: text }] })
+      .catch((error: unknown) => setConnectionError(error));
   }
 
   function handleApprove() {
-    void stream.respond({ decisions: [{ type: "approve" }] });
+    stream.respond({ decisions: [{ type: "approve" }] }).catch((error: unknown) => setConnectionError(error));
   }
 
   function handleReject(message: string) {
-    void stream.respond({ decisions: [{ type: "reject", message }] });
+    stream
+      .respond({ decisions: [{ type: "reject", message }] })
+      .catch((error: unknown) => setConnectionError(error));
   }
 
   return (
@@ -36,7 +49,7 @@ function App() {
       <ChatFeed
         messages={stream.messages}
         toolCalls={stream.toolCalls}
-        error={stream.error}
+        error={stream.error ?? connectionError}
         onApprove={handleApprove}
         onReject={handleReject}
       />
