@@ -20,6 +20,19 @@ from tools import (
 
 WORKSPACE_ROOT = "workspace"
 
+# Subagents do one simple, bounded thing each (read one document, summarize
+# it) and have been reliable on gpt-4o-mini every time this was tested. The
+# lead's final step — synthesize a full structured memo AND call a tool with
+# it as an argument, after a long context of prior tool calls — is a much
+# heavier output/structure task. Two separate live runs stopped right at
+# that step: the model read the memo-house-style skill, then ended its turn
+# without ever calling publish_memo (no error, no tool call, run just
+# completed with the task unfinished) — a small-model reliability limit, not
+# a prompt-wording issue. The lead gets a more capable model; subagents stay
+# on mini since there's no evidence they need more.
+SUBAGENT_MODEL = "openai:gpt-4o-mini"
+LEAD_MODEL = "openai:gpt-4o"
+
 FILINGS_ANALYST = {
     "name": "filings-analyst",
     "description": (
@@ -33,6 +46,7 @@ FILINGS_ANALYST = {
         "that is what gets returned to the lead analyst."
     ),
     "tools": [read_filing],
+    "model": SUBAGENT_MODEL,
 }
 
 NEWS_ANALYST = {
@@ -45,6 +59,7 @@ NEWS_ANALYST = {
         "lead analyst."
     ),
     "tools": [read_news],
+    "model": SUBAGENT_MODEL,
 }
 
 FINANCIALS_ANALYST = {
@@ -57,6 +72,7 @@ FINANCIALS_ANALYST = {
         "must be that summary, since that is what gets returned to the lead analyst."
     ),
     "tools": [read_financials, compute_ratios],
+    "model": SUBAGENT_MODEL,
 }
 
 LEAD_SYSTEM_PROMPT = """You are the lead analyst at Analyst Desk, a research desk that turns a \
@@ -114,7 +130,7 @@ def build_agent(checkpointer=None):
         },
     )
     return create_deep_agent(
-        model="openai:gpt-4o-mini",
+        model=LEAD_MODEL,
         system_prompt=LEAD_SYSTEM_PROMPT,
         subagents=[FILINGS_ANALYST, NEWS_ANALYST, FINANCIALS_ANALYST],
         tools=[publish_memo, save_house_preference],
