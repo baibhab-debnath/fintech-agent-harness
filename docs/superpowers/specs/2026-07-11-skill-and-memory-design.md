@@ -113,10 +113,17 @@ reason it should be able to edit the tracked skill file, accidentally or
 otherwise.
 
 ```python
+from deepagents.middleware.filesystem import FilesystemPermission
+
 permissions=[
-    {"operations": ["write"], "paths": ["/skills/**"], "mode": "deny"},
+    FilesystemPermission(operations=["write"], paths=["/skills/**"], mode="deny"),
 ]
 ```
+
+(`FilesystemPermission` is a `@dataclass`, not a plain dict — confirmed
+against the installed source after a first attempt with a dict literal
+raised `AttributeError: 'dict' object has no attribute 'mode'` inside
+`deepagents`' own permission-to-interrupt conversion.)
 
 ## Demo script addition
 

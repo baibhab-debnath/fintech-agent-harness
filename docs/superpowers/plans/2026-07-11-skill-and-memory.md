@@ -213,7 +213,11 @@ Expected: if `OPENAI_API_KEY` is unset, all tests `SKIPPED`. If set, the new tes
 
 - [ ] **Step 4: Modify `agent.py`**
 
-Replace the import and backend lines:
+Replace the import and backend lines. Note `REPO_ROOT` is new and is
+reused below to anchor the skills/memory backends to an absolute path —
+`monkeypatch.chdir(tmp_path)` in tests would otherwise make relative
+`root_dir="skills"`/`"memory"` resolve under `tmp_path`, missing the real
+tracked files entirely:
 
 ```python
 from pathlib import Path
@@ -221,8 +225,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 from deepagents import create_deep_agent
 from deepagents.backends import CompositeBackend, FilesystemBackend
+from deepagents.middleware.filesystem import FilesystemPermission
 
-load_dotenv(Path(__file__).resolve().parent / ".env")
+REPO_ROOT = Path(__file__).resolve().parent
+
+load_dotenv(REPO_ROOT / ".env")
 
 from tools import compute_ratios, publish_memo, read_filing, read_financials, read_news
 
@@ -263,17 +270,20 @@ def build_agent(checkpointer=None):
     explicit checkpointer, e.g. `langgraph.checkpoint.memory.MemorySaver()`.
 
     The backend is a `CompositeBackend`: `/findings/` stays on the ephemeral
-    `workspace/` dir (gitignored); `/skills/` and `/memory/` are routed to
-    their own `FilesystemBackend`s rooted directly at the tracked `skills/`
-    and `memory/` repo directories, since `CompositeBackend` strips the
-    matched route prefix before resolving against the routed backend's
-    `root_dir`.
+    `workspace/` dir (gitignored, resolved relative to the current working
+    directory so tests can isolate it via chdir); `/skills/` and `/memory/`
+    are routed to their own `FilesystemBackend`s rooted at the tracked
+    `skills/` and `memory/` repo directories via an absolute path, so they
+    resolve to the real repo regardless of the caller's cwd. `CompositeBackend`
+    strips the matched route prefix before resolving against the routed
+    backend's `root_dir`, so each tracked directory needs its own backend
+    instance rooted directly at that directory.
     """
     backend = CompositeBackend(
         default=FilesystemBackend(root_dir=WORKSPACE_ROOT, virtual_mode=True),
         routes={
-            "/skills/": FilesystemBackend(root_dir="skills", virtual_mode=True),
-            "/memory/": FilesystemBackend(root_dir="memory", virtual_mode=True),
+            "/skills/": FilesystemBackend(root_dir=str(REPO_ROOT / "skills"), virtual_mode=True),
+            "/memory/": FilesystemBackend(root_dir=str(REPO_ROOT / "memory"), virtual_mode=True),
         },
     )
     return create_deep_agent(
@@ -285,7 +295,7 @@ def build_agent(checkpointer=None):
         skills=["/skills/"],
         memory=["/memory/AGENTS.md"],
         permissions=[
-            {"operations": ["write"], "paths": ["/skills/**"], "mode": "deny"},
+            FilesystemPermission(operations=["write"], paths=["/skills/**"], mode="deny"),
         ],
         interrupt_on={"publish_memo": True},
         checkpointer=checkpointer,

@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
@@ -45,3 +46,59 @@ def test_full_run_produces_approved_memo(tmp_path, monkeypatch, ticker):
     assert memo_path.exists()
     content = memo_path.read_text()
     assert "Demo output for illustration only — not investment advice." in content
+
+
+def test_reject_with_feedback_persists_to_memory(tmp_path, monkeypatch):
+    from agent import build_agent
+
+    memory_path = Path(__file__).parent.parent / "memory" / "AGENTS.md"
+    seeded_content = memory_path.read_text()
+    monkeypatch.chdir(tmp_path)
+
+    try:
+        agent = build_agent(checkpointer=MemorySaver())
+        config = {"configurable": {"thread_id": "test-memory-COST"}}
+
+        result = agent.invoke(
+            {
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "Research COST and write an investment memo.",
+                    }
+                ]
+            },
+            config=config,
+            version="v2",
+        )
+        assert result.interrupts, "expected the publish_memo interrupt to fire"
+
+        result = agent.invoke(
+            Command(
+                resume={
+                    "decisions": [
+                        {
+                            "type": "reject",
+                            "message": (
+                                "Always mention regulatory risk explicitly in the "
+                                "Risks section from now on."
+                            ),
+                        }
+                    ]
+                }
+            ),
+            config=config,
+            version="v2",
+        )
+        while result.interrupts:
+            result = agent.invoke(
+                Command(resume={"decisions": [{"type": "approve"}]}),
+                config=config,
+                version="v2",
+            )
+
+        updated_content = memory_path.read_text()
+        assert updated_content.startswith(seeded_content[:40])
+        assert len(updated_content) > len(seeded_content)
+    finally:
+        memory_path.write_text(seeded_content)
