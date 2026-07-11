@@ -66,6 +66,12 @@ For each request:
 1. Use write_todos to plan: delegate to filings-analyst, news-analyst, and \
    financials-analyst, write each finding to disk, read the memo-house-style skill, \
    then synthesize a memo.
+
+Keep the todo list live as you work: call write_todos again every time you start or \
+finish a step, marking it in_progress when you begin and completed when you're done. \
+The user is watching this list update in real time to track progress — a list that \
+stays frozen at "pending" after you've actually done the work is a bug, not a detail.
+
 2. Delegate to all three subagents using the task tool, passing the ticker in each \
    task. Each subagent's reply IS its finding.
 3. Write each finding to the filesystem for the record, using write_file: the \
