@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { AssembledToolCall } from "@langchain/react";
 import { visibleToolCalls } from "./ChatFeed";
 
-function makeCall(name: string, callId: string): AssembledToolCall {
+function makeCall(name: string, callId: string, namespace: string[] = []): AssembledToolCall {
   return {
     name,
     callId,
     id: callId,
-    namespace: [],
+    namespace,
     input: {},
     args: {},
     output: null,
@@ -37,5 +37,15 @@ describe("visibleToolCalls", () => {
 
   it("returns an empty array unchanged", () => {
     expect(visibleToolCalls([])).toEqual([]);
+  });
+
+  it("excludes tool calls made inside a subagent's own namespace", () => {
+    const rootTask = makeCall("task", "1");
+    const subagentRead = makeCall("read_filing", "2", ["tools:1"]);
+    const rootPublish = makeCall("publish_memo", "3");
+
+    const result = visibleToolCalls([rootTask, subagentRead, rootPublish]);
+
+    expect(result.map((call) => call.callId)).toEqual(["1", "3"]);
   });
 });

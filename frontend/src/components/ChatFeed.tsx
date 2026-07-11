@@ -13,12 +13,18 @@ interface ChatFeedProps {
 }
 
 export function visibleToolCalls(toolCalls: AssembledToolCall[]): AssembledToolCall[] {
-  const lastWriteTodosIndex = toolCalls.reduce(
+  // stream.toolCalls includes tool calls made inside subagents' own
+  // namespaces too, despite the SDK describing it as "root-namespace" —
+  // filter to namespace: [] (root) ourselves so a subagent's internal
+  // tools (read_filing, compute_ratios, ...) don't leak into the feed.
+  const rootCalls = toolCalls.filter((call) => call.namespace.length === 0);
+
+  const lastWriteTodosIndex = rootCalls.reduce(
     (last, call, index) => (call.name === "write_todos" ? index : last),
     -1,
   );
 
-  return toolCalls.filter((call, index) => {
+  return rootCalls.filter((call, index) => {
     if (call.name !== "write_todos") return true;
     return index === lastWriteTodosIndex;
   });
