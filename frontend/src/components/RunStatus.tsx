@@ -3,7 +3,8 @@ export type RunStatusValue =
   | "planning"
   | "running"
   | "waiting_for_approval"
-  | "done";
+  | "done"
+  | "error";
 
 const LABELS: Record<RunStatusValue, string> = {
   idle: "Idle",
@@ -11,6 +12,7 @@ const LABELS: Record<RunStatusValue, string> = {
   running: "Running",
   waiting_for_approval: "Waiting for approval",
   done: "Done",
+  error: "Run failed",
 };
 
 const ACTIVE_STATUSES: RunStatusValue[] = ["planning", "running", "waiting_for_approval"];
@@ -18,10 +20,12 @@ const ACTIVE_STATUSES: RunStatusValue[] = ["planning", "running", "waiting_for_a
 export function deriveRunStatus(
   isLoading: boolean,
   hasInterrupt: boolean,
+  hasError: boolean,
   todoCount: number,
   messageCount: number,
 ): RunStatusValue {
   if (hasInterrupt) return "waiting_for_approval";
+  if (hasError) return "error";
   if (isLoading) return todoCount > 0 ? "running" : "planning";
   if (messageCount > 0) return "done";
   return "idle";
@@ -42,6 +46,11 @@ export function RunStatus({ status }: { status: RunStatusValue }) {
       {status === "done" && (
         <span className="status-check" aria-hidden="true">
           ✓
+        </span>
+      )}
+      {status === "error" && (
+        <span className="status-error-glyph" aria-hidden="true">
+          ✗
         </span>
       )}
       {LABELS[status]}

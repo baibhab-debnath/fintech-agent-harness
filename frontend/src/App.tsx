@@ -34,6 +34,7 @@ function App() {
   const status = deriveRunStatus(
     stream.isLoading,
     Boolean(stream.interrupt),
+    Boolean(stream.error),
     todos.length,
     stream.messages.length,
   );
@@ -42,7 +43,9 @@ function App() {
 
   const lastMessage = stream.messages[stream.messages.length - 1];
   const memoMarkdown =
-    status === "done" && typeof lastMessage?.content === "string"
+    status === "done" &&
+    lastMessage?.getType() === "ai" &&
+    typeof lastMessage.content === "string"
       ? lastMessage.content
       : undefined;
 
@@ -62,7 +65,7 @@ function App() {
     void stream.respond({ decisions: [{ type: "reject", message }] });
   }
 
-  const hasStarted = status !== "idle";
+  const hasProgress = todos.length > 0 || subagents.length > 0;
 
   return (
     <main className="app">
@@ -76,7 +79,10 @@ function App() {
         disabled={stream.isLoading || Boolean(stream.interrupt)}
       />
       <RunStatus status={status} />
-      {hasStarted && (
+      {status === "error" && (
+        <p className="error-banner">{String(stream.error)}</p>
+      )}
+      {hasProgress && (
         <>
           <section>
             <h2>Plan</h2>
