@@ -29,7 +29,7 @@ export function TickerForm({ onSubmit, disabled }: TickerFormProps) {
           </option>
         ))}
       </select>
-      <button type="submit" disabled={disabled}>
+      <button type="submit" className="btn btn-primary" disabled={disabled}>
         Research
       </button>
     </form>

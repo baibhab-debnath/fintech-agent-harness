@@ -1,9 +1,9 @@
 import type { Todo } from "../types";
 
-const STATUS_LABEL: Record<Todo["status"], string> = {
-  pending: "pending",
-  in_progress: "in progress",
-  completed: "done",
+const STATUS_GLYPH: Record<Todo["status"], string> = {
+  pending: "○",
+  in_progress: "●",
+  completed: "✓",
 };
 
 export function TodoList({ todos }: { todos: Todo[] }) {
@@ -15,7 +15,9 @@ export function TodoList({ todos }: { todos: Todo[] }) {
     <ul className="todo-list">
       {todos.map((todo, index) => (
         <li key={index} className={`todo todo-${todo.status}`}>
-          <span className="todo-status">{STATUS_LABEL[todo.status]}</span>
+          <span className="todo-glyph" aria-hidden="true">
+            {STATUS_GLYPH[todo.status]}
+          </span>
           <span className="todo-content">{todo.content}</span>
         </li>
       ))}

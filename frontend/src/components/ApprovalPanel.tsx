@@ -21,26 +21,28 @@ export function ApprovalPanel({ actionRequest, onApprove, onReject }: ApprovalPa
             value={feedback}
             onChange={(event) => setFeedback(event.target.value)}
             placeholder="What should change?"
+            autoFocus
           />
           <div className="approval-actions">
             <button
               type="button"
+              className="btn btn-primary"
               onClick={() => onReject(feedback)}
               disabled={feedback.trim().length === 0}
             >
               Send feedback
             </button>
-            <button type="button" onClick={() => setRejecting(false)}>
+            <button type="button" className="btn btn-ghost" onClick={() => setRejecting(false)}>
               Cancel
             </button>
           </div>
         </div>
       ) : (
         <div className="approval-actions">
-          <button type="button" onClick={onApprove}>
+          <button type="button" className="btn btn-primary" onClick={onApprove}>
             Approve
           </button>
-          <button type="button" onClick={() => setRejecting(true)}>
+          <button type="button" className="btn btn-secondary" onClick={() => setRejecting(true)}>
             Reject
           </button>
         </div>

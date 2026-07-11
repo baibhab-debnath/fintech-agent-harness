@@ -4,10 +4,10 @@ export interface SubagentSummary {
   taskInput?: string;
 }
 
-const STATUS_LABEL: Record<SubagentSummary["status"], string> = {
-  running: "running",
-  complete: "done",
-  error: "error",
+const STATUS_GLYPH: Record<SubagentSummary["status"], string> = {
+  running: "●",
+  complete: "✓",
+  error: "✗",
 };
 
 export function SubagentCards({ subagents }: { subagents: SubagentSummary[] }) {
@@ -19,8 +19,10 @@ export function SubagentCards({ subagents }: { subagents: SubagentSummary[] }) {
     <div className="subagent-cards">
       {subagents.map((subagent) => (
         <div key={subagent.name} className={`subagent-card subagent-${subagent.status}`}>
+          <span className="subagent-glyph" aria-hidden="true">
+            {STATUS_GLYPH[subagent.status]}
+          </span>
           <h3>{subagent.name}</h3>
-          <p className="subagent-status">{STATUS_LABEL[subagent.status]}</p>
         </div>
       ))}
     </div>

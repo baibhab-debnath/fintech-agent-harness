@@ -13,6 +13,8 @@ const LABELS: Record<RunStatusValue, string> = {
   done: "Done",
 };
 
+const ACTIVE_STATUSES: RunStatusValue[] = ["planning", "running", "waiting_for_approval"];
+
 export function deriveRunStatus(
   isLoading: boolean,
   hasInterrupt: boolean,
@@ -26,5 +28,23 @@ export function deriveRunStatus(
 }
 
 export function RunStatus({ status }: { status: RunStatusValue }) {
-  return <p className="run-status">{LABELS[status]}</p>;
+  if (status === "idle") return null;
+
+  const isActive = ACTIVE_STATUSES.includes(status);
+
+  return (
+    <p className={`run-status run-status-${status}`}>
+      {isActive && (
+        <span className="status-dot" aria-hidden="true">
+          ●
+        </span>
+      )}
+      {status === "done" && (
+        <span className="status-check" aria-hidden="true">
+          ✓
+        </span>
+      )}
+      {LABELS[status]}
+    </p>
+  );
 }

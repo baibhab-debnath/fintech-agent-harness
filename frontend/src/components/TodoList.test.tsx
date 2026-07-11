@@ -8,7 +8,7 @@ describe("TodoList", () => {
     expect(screen.getByText("No plan yet.")).toBeTruthy();
   });
 
-  it("renders each todo with its content and status", () => {
+  it("renders each todo with its content and a status glyph", () => {
     render(
       <TodoList
         todos={[
@@ -20,8 +20,10 @@ describe("TodoList", () => {
     );
 
     expect(screen.getByText("Delegate to filings-analyst")).toBeTruthy();
-    expect(screen.getByText("done")).toBeTruthy();
-    expect(screen.getByText("in progress")).toBeTruthy();
-    expect(screen.getByText("pending")).toBeTruthy();
+    expect(screen.getByText("Delegate to news-analyst")).toBeTruthy();
+    expect(screen.getByText("Synthesize memo")).toBeTruthy();
+    expect(screen.getByText("✓")).toBeTruthy();
+    expect(screen.getByText("●")).toBeTruthy();
+    expect(screen.getByText("○")).toBeTruthy();
   });
 });

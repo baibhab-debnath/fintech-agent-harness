@@ -62,22 +62,32 @@ function App() {
     void stream.respond({ decisions: [{ type: "reject", message }] });
   }
 
+  const hasStarted = status !== "idle";
+
   return (
     <main className="app">
       <h1>Analyst Desk</h1>
+      <p className="intro">
+        Pick a ticker — the lead agent researches it, delegates to three
+        subagents, and pauses for your approval before publishing a memo.
+      </p>
       <TickerForm
         onSubmit={handleSubmit}
         disabled={stream.isLoading || Boolean(stream.interrupt)}
       />
       <RunStatus status={status} />
-      <section>
-        <h2>Plan</h2>
-        <TodoList todos={todos} />
-      </section>
-      <section>
-        <h2>Subagents</h2>
-        <SubagentCards subagents={subagents} />
-      </section>
+      {hasStarted && (
+        <>
+          <section>
+            <h2>Plan</h2>
+            <TodoList todos={todos} />
+          </section>
+          <section>
+            <h2>Subagents</h2>
+            <SubagentCards subagents={subagents} />
+          </section>
+        </>
+      )}
       {actionRequest && (
         <ApprovalPanel
           actionRequest={actionRequest}

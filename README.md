@@ -37,7 +37,23 @@ ticker (`COST` or `NVDA`), watch the lead agent's todo list populate,
 watch three parallel `task` calls fan out to the subagents, watch it pause
 at the `publish_memo` interrupt, approve, watch it finish.
 
+## Run the frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env  # defaults to http://localhost:2024, matches langgraph dev
+npm run dev
+```
+
+With `langgraph dev` running in another terminal, open the printed Vite
+URL (typically `http://localhost:5173`). Pick a ticker, submit, watch the
+plan and subagent cards populate live, approve or reject the memo when
+prompted, see the finished memo.
+
 ## Run the CLI
+
+A terminal fallback if the frontend or `npm` isn't available:
 
 ```bash
 python run.py COST
@@ -115,6 +131,7 @@ data/snapshots/
   NVDA/filing_10k.md, news.md, financials.json
 skills/memo-house-style/SKILL.md   # progressive-disclosure memo formatting rules
 memory/AGENTS.md                   # persistent house preferences, editable by the agent
+frontend/                          # React (Vite/TS) demo UI, talks to langgraph dev via useStream()
 docs/superpowers/specs/
   2026-07-11-analyst-desk-deepagents-design.md
 docs/superpowers/plans/

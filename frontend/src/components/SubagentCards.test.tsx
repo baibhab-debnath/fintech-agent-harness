@@ -8,7 +8,7 @@ describe("SubagentCards", () => {
     expect(screen.getByText("No subagents delegated yet.")).toBeTruthy();
   });
 
-  it("renders a card per subagent with its status", () => {
+  it("renders a card per subagent with a status glyph", () => {
     render(
       <SubagentCards
         subagents={[
@@ -22,8 +22,8 @@ describe("SubagentCards", () => {
     expect(screen.getByText("filings-analyst")).toBeTruthy();
     expect(screen.getByText("news-analyst")).toBeTruthy();
     expect(screen.getByText("financials-analyst")).toBeTruthy();
-    expect(screen.getByText("done")).toBeTruthy();
-    expect(screen.getByText("running")).toBeTruthy();
-    expect(screen.getByText("error")).toBeTruthy();
+    expect(screen.getByText("✓")).toBeTruthy();
+    expect(screen.getByText("●")).toBeTruthy();
+    expect(screen.getByText("✗")).toBeTruthy();
   });
 });
