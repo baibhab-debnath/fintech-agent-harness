@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import type { AssembledToolCall } from "@langchain/react";
+import { visibleToolCalls } from "./ChatFeed";
+
+function makeCall(name: string, callId: string): AssembledToolCall {
+  return {
+    name,
+    callId,
+    id: callId,
+    namespace: [],
+    input: {},
+    args: {},
+    output: null,
+    status: "finished",
+    error: undefined,
+  };
+}
+
+describe("visibleToolCalls", () => {
+  it("keeps only the last write_todos call, preserving overall order", () => {
+    const calls = [
+      makeCall("write_todos", "1"),
+      makeCall("task", "2"),
+      makeCall("write_todos", "3"),
+      makeCall("publish_memo", "4"),
+    ];
+
+    const result = visibleToolCalls(calls);
+
+    expect(result.map((call) => call.callId)).toEqual(["2", "3", "4"]);
+  });
+
+  it("keeps all non-write_todos calls untouched", () => {
+    const calls = [makeCall("task", "1"), makeCall("write_file", "2")];
+    expect(visibleToolCalls(calls)).toEqual(calls);
+  });
+
+  it("returns an empty array unchanged", () => {
+    expect(visibleToolCalls([])).toEqual([]);
+  });
+});

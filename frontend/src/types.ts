@@ -8,14 +8,30 @@ export interface AnalystDeskState {
   messages?: Array<{ role: string; content: string }>;
 }
 
+export interface PublishMemoArgs {
+  ticker: string;
+  memo_markdown: string;
+}
+
 export interface PublishMemoActionRequest {
   name: string;
-  args: {
-    ticker: string;
-    memo_markdown: string;
-  };
+  args: PublishMemoArgs;
 }
 
 export interface PublishMemoInterruptValue {
   action_requests: PublishMemoActionRequest[];
+}
+
+export interface TaskToolArgs {
+  description: string;
+  subagent_type: string;
+}
+
+export interface FileToolArgs {
+  file_path: string;
+  content?: string;
+}
+
+export interface WriteTodosArgs {
+  todos: Todo[];
 }
