@@ -1,6 +1,5 @@
 from deepagents import create_deep_agent
 from deepagents.backends import FilesystemBackend
-from langgraph.checkpoint.memory import MemorySaver
 
 from tools import compute_ratios, publish_memo, read_filing, read_financials, read_news
 
@@ -66,6 +65,14 @@ For each request:
 
 
 def build_agent(checkpointer=None):
+    """Build the Analyst Desk graph.
+
+    `checkpointer` defaults to `None` so the module-level `agent` below (the
+    one LangGraph Studio loads via `langgraph.json`) gets platform-managed
+    persistence — Studio's dev server rejects a graph with a checkpointer
+    already attached. Standalone callers (the CLI, tests) should pass an
+    explicit checkpointer, e.g. `langgraph.checkpoint.memory.MemorySaver()`.
+    """
     return create_deep_agent(
         model="openai:gpt-4o-mini",
         system_prompt=LEAD_SYSTEM_PROMPT,
@@ -73,7 +80,7 @@ def build_agent(checkpointer=None):
         tools=[publish_memo],
         backend=FilesystemBackend(root_dir=WORKSPACE_ROOT, virtual_mode=True),
         interrupt_on={"publish_memo": True},
-        checkpointer=checkpointer or MemorySaver(),
+        checkpointer=checkpointer,
     )
 
 
