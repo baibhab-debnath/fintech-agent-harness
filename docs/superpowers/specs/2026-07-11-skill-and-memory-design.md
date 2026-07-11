@@ -68,10 +68,16 @@ shape:
 - The tone rule: this is a research summary, not a buy/sell
   recommendation.
 
-`create_deep_agent(..., skills=["/skills/memo-house-style"])` makes
-`deepagents` list this skill's name and description in the system prompt
-up front (progressive disclosure); the lead only pulls the full file via
-`read_file` when it's actually drafting.
+`create_deep_agent(..., skills=["/skills/"])` makes `deepagents` list this
+skill's name and description in the system prompt up front (progressive
+disclosure); the lead only pulls the full file via `read_file` when it's
+actually drafting. Confirmed against the installed source
+(`deepagents/middleware/skills.py`'s `_list_skills_with_errors`): each
+entry in `skills=[...]` must be a *container* directory that holds one or
+more skill subdirectories (`source_path/skill-name/SKILL.md`) — not the
+path to a single skill's own directory. `/skills/` is the container (routed
+to the tracked `skills/` dir); `memo-house-style/` is the one skill inside
+it.
 
 `LEAD_SYSTEM_PROMPT` step 4 changes from spelling out the format inline to:
 "Read the memo-house-style skill, then synthesize the memo accordingly."
