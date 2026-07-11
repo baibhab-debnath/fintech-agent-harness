@@ -12,6 +12,15 @@ interface ChatFeedProps {
   onReject: (message: string) => void;
 }
 
+// Tools the lead can legitimately call more than once for the same
+// underlying thing — only the latest call should render. write_todos is
+// updated repeatedly as the plan progresses; publish_memo is called again
+// on every reject-and-retry. Without this, a rejected publish_memo call
+// (whose status likely never resolves to "finished", since the tool never
+// actually ran) would leave a stale approval card sitting next to the
+// live one.
+const LATEST_ONLY_TOOLS = new Set(["write_todos", "publish_memo"]);
+
 export function visibleToolCalls(toolCalls: AssembledToolCall[]): AssembledToolCall[] {
   // stream.toolCalls includes tool calls made inside subagents' own
   // namespaces too, despite the SDK describing it as "root-namespace" —
@@ -19,14 +28,16 @@ export function visibleToolCalls(toolCalls: AssembledToolCall[]): AssembledToolC
   // tools (read_filing, compute_ratios, ...) don't leak into the feed.
   const rootCalls = toolCalls.filter((call) => call.namespace.length === 0);
 
-  const lastWriteTodosIndex = rootCalls.reduce(
-    (last, call, index) => (call.name === "write_todos" ? index : last),
-    -1,
-  );
+  const lastIndexByName = new Map<string, number>();
+  rootCalls.forEach((call, index) => {
+    if (LATEST_ONLY_TOOLS.has(call.name)) {
+      lastIndexByName.set(call.name, index);
+    }
+  });
 
   return rootCalls.filter((call, index) => {
-    if (call.name !== "write_todos") return true;
-    return index === lastWriteTodosIndex;
+    if (!LATEST_ONLY_TOOLS.has(call.name)) return true;
+    return index === lastIndexByName.get(call.name);
   });
 }
 

@@ -30,9 +30,22 @@ describe("visibleToolCalls", () => {
     expect(result.map((call) => call.callId)).toEqual(["2", "3", "4"]);
   });
 
-  it("keeps all non-write_todos calls untouched", () => {
+  it("keeps all non-deduped calls untouched", () => {
     const calls = [makeCall("task", "1"), makeCall("write_file", "2")];
     expect(visibleToolCalls(calls)).toEqual(calls);
+  });
+
+  it("keeps only the last publish_memo call — a reject sends the lead back to retry it, and the stale rejected card must not stick around next to the live one", () => {
+    const calls = [
+      makeCall("task", "1"),
+      makeCall("publish_memo", "2"),
+      makeCall("save_house_preference", "3"),
+      makeCall("publish_memo", "4"),
+    ];
+
+    const result = visibleToolCalls(calls);
+
+    expect(result.map((call) => call.callId)).toEqual(["1", "3", "4"]);
   });
 
   it("returns an empty array unchanged", () => {
