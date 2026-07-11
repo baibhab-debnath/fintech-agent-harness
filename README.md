@@ -47,9 +47,10 @@ npm run dev
 ```
 
 With `langgraph dev` running in another terminal, open the printed Vite
-URL (typically `http://localhost:5173`). Pick a ticker, submit, watch the
-plan and subagent cards populate live, approve or reject the memo when
-prompted, see the finished memo.
+URL (typically `http://localhost:5173`). Type a request like "Research
+COST and write an investment memo." into the chat box and send — watch
+the plan, subagent delegations, and the approval card appear as chat
+cards in order. Approve or reject the memo when prompted.
 
 ## Run the CLI
 
@@ -65,14 +66,16 @@ python run.py NVDA --auto-approve
 
 1. Open Studio, walk through the graph: lead agent, `task` tool, three
    subagents, `publish_memo`.
-2. Submit `COST` — watch the plan populate, the fan-out to all three
-   subagents, then the pause at `publish_memo`. Approve it, watch the
-   memo finish.
-3. Submit `NVDA` — same flow, compare how the memo differs given NVDA's
-   very different growth/valuation/risk profile versus COST.
-4. Submit `COST` again. At the `publish_memo` pause, reject with
-   feedback, e.g. "hedge the stance more." Watch the lead retry and
-   re-request approval.
+2. Type "Research COST and write an investment memo." — watch the plan
+   card populate, the fan-out to all three subagents render as
+   delegation cards, then the pause at the memo approval card. Approve
+   it, watch the memo finish.
+3. Type "Research NVDA and write an investment memo." — same flow,
+   compare how the memo differs given NVDA's very different
+   growth/valuation/risk profile versus COST.
+4. Type "Research COST and write an investment memo." again. At the
+   memo approval card, reject with feedback, e.g. "hedge the stance
+   more." Watch the lead retry and re-request approval.
 5. After approving, run `git diff memory/AGENTS.md` in a terminal next
    to Studio/CLI — show the new line the lead saved via
    `save_house_preference`, a dedicated append-only tool (a live test run
