@@ -9,7 +9,14 @@ REPO_ROOT = Path(__file__).resolve().parent
 
 load_dotenv(REPO_ROOT / ".env")
 
-from tools import compute_ratios, publish_memo, read_filing, read_financials, read_news
+from tools import (
+    compute_ratios,
+    publish_memo,
+    read_filing,
+    read_financials,
+    read_news,
+    save_house_preference,
+)
 
 WORKSPACE_ROOT = "workspace"
 
@@ -67,6 +74,10 @@ For each request:
 4. Read all three files back with read_file, then read the memo-house-style skill \
    and synthesize the memo accordingly.
 5. Call publish_memo with the ticker and the full memo markdown text to finalize it.
+6. If publish_memo comes back rejected with feedback, call save_house_preference \
+   with that feedback text, then revise the memo using it and call publish_memo \
+   again. Do not try to edit /memory/AGENTS.md yourself — save_house_preference \
+   handles that.
 """
 
 
@@ -100,12 +111,17 @@ def build_agent(checkpointer=None):
         model="openai:gpt-4o-mini",
         system_prompt=LEAD_SYSTEM_PROMPT,
         subagents=[FILINGS_ANALYST, NEWS_ANALYST, FINANCIALS_ANALYST],
-        tools=[publish_memo],
+        tools=[publish_memo, save_house_preference],
         backend=backend,
         skills=["/skills/"],
         memory=["/memory/AGENTS.md"],
         permissions=[
             FilesystemPermission(operations=["write"], paths=["/skills/**"], mode="deny"),
+            # Memory writes go exclusively through save_house_preference (a plain
+            # Python append), not the generic write_file/edit_file tools — a live
+            # test run showed the model can badly corrupt a file via edit_file's
+            # find/replace when asked to hand-edit it.
+            FilesystemPermission(operations=["write"], paths=["/memory/**"], mode="deny"),
         ],
         interrupt_on={"publish_memo": True},
         checkpointer=checkpointer,

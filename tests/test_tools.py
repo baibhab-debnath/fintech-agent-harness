@@ -6,6 +6,7 @@ from tools import (
     read_financials,
     read_filing,
     read_news,
+    save_house_preference,
 )
 
 
@@ -69,3 +70,26 @@ def test_publish_memo_writes_file_and_returns_confirmation(tmp_path, monkeypatch
     assert memo_path.exists()
     assert "Demo output for illustration only" in memo_path.read_text()
     assert "COST.md" in result
+
+
+def test_save_house_preference_appends_bullet_and_preserves_existing_content(tmp_path, monkeypatch):
+    memory_file = tmp_path / "AGENTS.md"
+    memory_file.write_text("# Prefs\n\n- existing bullet\n")
+    monkeypatch.setattr("tools.MEMORY_PATH", memory_file)
+
+    result = save_house_preference("always mention regulatory risk")
+
+    content = memory_file.read_text()
+    assert "existing bullet" in content
+    assert "always mention regulatory risk" in content
+    assert "AGENTS.md" in result
+
+
+def test_save_house_preference_strips_whitespace(tmp_path, monkeypatch):
+    memory_file = tmp_path / "AGENTS.md"
+    memory_file.write_text("# Prefs\n")
+    monkeypatch.setattr("tools.MEMORY_PATH", memory_file)
+
+    save_house_preference("  a preference with padding  \n")
+
+    assert "- a preference with padding\n" in memory_file.read_text()

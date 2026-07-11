@@ -3,6 +3,7 @@ from pathlib import Path
 
 SNAPSHOT_DIR = Path(__file__).parent / "data" / "snapshots"
 AVAILABLE_TICKERS = ["COST", "NVDA"]
+MEMORY_PATH = Path(__file__).parent / "memory" / "AGENTS.md"
 
 
 def _snapshot_path(ticker: str, filename: str) -> Path:
@@ -63,3 +64,13 @@ def publish_memo(ticker: str, memo_markdown: str) -> str:
     memo_path = memo_dir / f"{ticker}.md"
     memo_path.write_text(memo_markdown)
     return f"Memo published to {memo_path}"
+
+
+def save_house_preference(preference: str) -> str:
+    """Append a new house preference bullet to memory/AGENTS.md, preserving existing content."""
+    content = MEMORY_PATH.read_text()
+    if not content.endswith("\n"):
+        content += "\n"
+    content += f"- {preference.strip()}\n"
+    MEMORY_PATH.write_text(content)
+    return f"Saved preference to {MEMORY_PATH}"

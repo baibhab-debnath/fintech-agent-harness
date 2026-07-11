@@ -98,7 +98,12 @@ def test_reject_with_feedback_persists_to_memory(tmp_path, monkeypatch):
             )
 
         updated_content = memory_path.read_text()
-        assert updated_content.startswith(seeded_content[:40])
+        # The lead is free to insert the new preference anywhere in the file
+        # (observed: right after the header, not appended at the end) as
+        # long as it's additive — both the seeded lines and the new one
+        # must survive.
+        assert "Quantify risk in concrete terms" in updated_content
+        assert "Never use definitive buy/sell language" in updated_content
         assert len(updated_content) > len(seeded_content)
     finally:
         memory_path.write_text(seeded_content)
