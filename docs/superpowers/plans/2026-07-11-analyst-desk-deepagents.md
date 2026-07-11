@@ -18,9 +18,11 @@
 
 ---
 
-## Known API risk to watch in Task 3
+## Resolved API detail (confirmed against installed `deepagents==0.6.12` source)
 
-The `deepagents` docs state a subagent's `tools` field, when set, "completely replaces inherited tools." It's not confirmed from the docs whether the built-in filesystem tools (`read_file`/`write_file`, injected by the backend/middleware) count as "inherited tools" subject to that override, or whether they're always present regardless of a subagent's `tools` list. To avoid depending on an unverified detail: each specialist subagent's *primary* channel for reporting its finding back is the plain text it returns from the `task()` call (which `deepagents` guarantees is delivered to the lead) — writing to `/findings/*.md` is a secondary, best-effort step to demonstrate the virtual filesystem. If `write_file` isn't available inside a subagent when you run Task 3's test, the demo still works because the lead already has the finding from the `task()` return value; just drop the file-write instruction from that subagent's prompt and note it in the task's commit message.
+Subagents do **not** automatically get `read_file`/`write_file`: `deepagents/middleware/subagents.py`'s `create_sub_agent()` builds each subagent's tool/middleware list purely from its own `SubAgent` spec (`spec["tools"]`, `spec.get("middleware", [])`) — there is no injected `FilesystemMiddleware` for subagents. The **lead** agent, by contrast, unconditionally gets one: `create_deep_agent()` in `deepagents/graph.py` always appends `FilesystemMiddleware(backend=backend, ...)` to the main agent's middleware stack, which adds `read_file`/`write_file`/`ls`/`grep`/`glob` (confirmed in `deepagents/middleware/filesystem.py`; `write_file` takes `file_path` and `content`).
+
+Given this, the virtual-filesystem showcase lives on the **lead agent**, not the subagents: each specialist subagent reports its finding as the plain text it returns from `task()` (guaranteed delivery per `deepagents`' subagent contract); the lead then writes each finding to `/findings/*.md` and reads them back with its own `read_file`/`write_file` before synthesizing the memo — see the updated `LEAD_SYSTEM_PROMPT` in Task 3.
 
 ---
 
@@ -535,9 +537,8 @@ FILINGS_ANALYST = {
     "system_prompt": (
         "You are a filings analyst. Call read_filing with the ticker you were given. "
         "Summarize the business description, the top 3 risk factors, and MD&A "
-        "highlights in under 200 words. If a write_file tool is available, also write "
-        "your summary to /findings/filings.md. Your final reply must be the summary "
-        "itself, since that is what gets returned to the lead analyst."
+        "highlights in under 200 words. Your final reply must be that summary, since "
+        "that is what gets returned to the lead analyst."
     ),
     "tools": [read_filing],
 }
@@ -548,9 +549,8 @@ NEWS_ANALYST = {
     "system_prompt": (
         "You are a news and sentiment analyst. Call read_news with the ticker you were "
         "given. Summarize the recent narrative and overall sentiment in under 150 words. "
-        "If a write_file tool is available, also write your summary to /findings/news.md. "
-        "Your final reply must be the summary itself, since that is what gets returned "
-        "to the lead analyst."
+        "Your final reply must be that summary, since that is what gets returned to the "
+        "lead analyst."
     ),
     "tools": [read_news],
 }
@@ -561,10 +561,8 @@ FINANCIALS_ANALYST = {
     "system_prompt": (
         "You are a financials analyst. Call read_financials with the ticker you were "
         "given, then call compute_ratios on the returned JSON string. Summarize revenue "
-        "growth, net margin, and debt-to-equity in under 150 words. If a write_file tool "
-        "is available, also write your summary to /findings/financials.md. Your final "
-        "reply must be the summary itself, since that is what gets returned to the lead "
-        "analyst."
+        "growth, net margin, and debt-to-equity in under 150 words. Your final reply "
+        "must be that summary, since that is what gets returned to the lead analyst."
     ),
     "tools": [read_financials, compute_ratios],
 }
@@ -574,15 +572,18 @@ stock ticker into a short investment memo.
 
 For each request:
 1. Use write_todos to plan: delegate to filings-analyst, news-analyst, and \
-   financials-analyst, then synthesize their findings into a memo.
+   financials-analyst, write each finding to disk, then synthesize a memo.
 2. Delegate to all three subagents using the task tool, passing the ticker in each \
-   task. Each subagent's reply IS its finding — read it directly from the task result.
-3. Synthesize a memo in markdown with sections: Summary, Business Overview, Financial \
-   Health, Recent News, Risks, and a one-line stance. This is a research summary, not a \
-   buy/sell recommendation.
-4. End the memo with exactly this line on its own: \
+   task. Each subagent's reply IS its finding.
+3. Write each finding to the filesystem for the record, using write_file: the \
+   filings-analyst finding to /findings/filings.md, the news-analyst finding to \
+   /findings/news.md, and the financials-analyst finding to /findings/financials.md.
+4. Read all three files back with read_file, then synthesize a memo in markdown with \
+   sections: Summary, Business Overview, Financial Health, Recent News, Risks, and a \
+   one-line stance. This is a research summary, not a buy/sell recommendation.
+5. End the memo with exactly this line on its own: \
    "Demo output for illustration only — not investment advice."
-5. Call publish_memo with the ticker and the full memo markdown text to finalize it.
+6. Call publish_memo with the ticker and the full memo markdown text to finalize it.
 """
 
 
@@ -616,7 +617,7 @@ agent = build_agent()
 - [ ] **Step 5: Run test to verify it passes (requires a real `OPENAI_API_KEY`)**
 
 Run: `OPENAI_API_KEY=sk-... pytest tests/test_agent_smoke.py -v`
-Expected: `2 passed`. This makes real (cheap, `gpt-4o-mini`) API calls — expect on the order of a few cents total, not free. If a subagent's `write_file` call errors out (per the Known API risk note above), remove that instruction from the affected subagent's `system_prompt` and rerun; the test only asserts on the final memo, not on `/findings/*.md`.
+Expected: `2 passed`. This makes real (cheap, `gpt-4o-mini`) API calls — expect on the order of a few cents total, not free. The test only asserts on the final memo, not on `/findings/*.md`.
 
 - [ ] **Step 6: Commit**
 
