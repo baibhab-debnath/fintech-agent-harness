@@ -122,9 +122,10 @@ each other's learned preferences.
               └──────────────────┴────────────────────┘
                                 ▼
                     lead writes each finding to
-                    /findings/*.md (write_file),
-                    reads them back (read_file),
-                    synthesizes the memo
+                    /findings/*.md (write_file, record only),
+                    reads the memo-house-style skill (read_file),
+                    synthesizes the memo from the findings
+                    it already has
                                 ▼
                     interrupt_on publish_memo
                     (human approves/rejects in CLI/Studio)
@@ -133,9 +134,14 @@ each other's learned preferences.
 ```
 
 Subagents report their finding as the text they return from the `task`
-call — the lead is what actually exercises the virtual filesystem
-(`read_file`/`write_file`), since `deepagents` only attaches those tools
-to the main agent automatically, not to subagents.
+call — the lead uses that text directly for synthesis rather than
+reading it back from disk, to keep the final model call's context
+smaller (a live run once needed 43K tokens for that call against a 30K
+TPM cap — re-reading findings already held in context was pure
+duplication). The lead still writes findings to `/findings/*.md` for
+the record and reads the skill file, exercising both `write_file` and
+`read_file` — `deepagents` only attaches those tools to the main agent
+automatically, not to subagents.
 
 ## Project structure
 

@@ -20,18 +20,23 @@ from tools import (
 
 WORKSPACE_ROOT = "workspace"
 
-# Subagents do one simple, bounded thing each (read one document, summarize
-# it) and have been reliable on gpt-4o-mini every time this was tested. The
-# lead's final step — synthesize a full structured memo AND call a tool with
-# it as an argument, after a long context of prior tool calls — is a much
-# heavier output/structure task. Two separate live runs stopped right at
-# that step: the model read the memo-house-style skill, then ended its turn
-# without ever calling publish_memo (no error, no tool call, run just
-# completed with the task unfinished) — a small-model reliability limit, not
-# a prompt-wording issue. The lead gets a more capable model; subagents stay
-# on mini since there's no evidence they need more.
+# The lead used to silently stop before calling publish_memo on gpt-4o-mini.
+# The suspected cause wasn't model capability but context bloat: the lead
+# was re-reading all three findings back from disk (write_file, then
+# read_file) right before the final call, duplicating text already in
+# context from the task() results. A live run confirmed that call needed
+# 43K tokens against this account's 30K TPM cap for gpt-4o — an
+# architecturally-impossible single request, not just a slow one. Dropping
+# the read-back (see LEAD_SYSTEM_PROMPT step 3/4 — the lead now synthesizes
+# directly from what task() already returned) cut that same call to ~9-10K
+# tokens, well under the cap. LEAD_MODEL is currently gpt-4o-mini (mini was
+# never confirmed reliable at this step on its own merits before the
+# read-back fix — only suspected to also be a context-bloat casualty).
+# Bump this to a larger model if mini turns out unreliable here on a clean
+# test; the request-size blocker that made gpt-4o hit this account's TPM
+# cap is already fixed either way.
 SUBAGENT_MODEL = "openai:gpt-4o-mini"
-LEAD_MODEL = "openai:gpt-4o"
+LEAD_MODEL = "openai:gpt-4o-mini"
 
 FILINGS_ANALYST = {
     "name": "filings-analyst",
@@ -89,12 +94,15 @@ The user is watching this list update in real time to track progress — a list 
 stays frozen at "pending" after you've actually done the work is a bug, not a detail.
 
 2. Delegate to all three subagents using the task tool, passing the ticker in each \
-   task. Each subagent's reply IS its finding.
+   task. Each subagent's reply IS its finding — you already have the full text of \
+   each finding from the task result itself.
 3. Write each finding to the filesystem for the record, using write_file: the \
    filings-analyst finding to /findings/filings.md, the news-analyst finding to \
-   /findings/news.md, and the financials-analyst finding to /findings/financials.md.
-4. Read all three files back with read_file, then read the memo-house-style skill \
-   and synthesize the memo accordingly.
+   /findings/news.md, and the financials-analyst finding to /findings/financials.md. \
+   This is a record-keeping step only — do not read these files back. Use the \
+   finding text you already have from step 2 for everything that follows.
+4. Read the memo-house-style skill, then synthesize the memo using the three \
+   findings you already have from step 2.
 5. Call publish_memo with the ticker and the full memo markdown text to finalize it.
 6. If publish_memo comes back rejected with feedback, call save_house_preference \
    with that feedback text, then revise the memo using it and call publish_memo \
