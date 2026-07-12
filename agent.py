@@ -120,11 +120,9 @@ stays frozen at "pending" after you've actually done the work is a bug, not a de
 def build_agent(checkpointer=None):
     """Build the Analyst Desk graph.
 
-    `checkpointer` defaults to `None` so the module-level `agent` below (the
-    one LangGraph Studio loads via `langgraph.json`) gets platform-managed
-    persistence — Studio's dev server rejects a graph with a checkpointer
-    already attached. Standalone callers (the CLI, tests) should pass an
-    explicit checkpointer, e.g. `langgraph.checkpoint.memory.MemorySaver()`.
+    Callers (the CLI, tests) should pass an explicit checkpointer, e.g.
+    `langgraph.checkpoint.memory.MemorySaver()`, for the interrupt/resume
+    flow around `publish_memo` to work across separate `.invoke()` calls.
 
     The backend is a `CompositeBackend`: `/findings/` stays on the ephemeral
     `workspace/` dir (gitignored, resolved relative to the current working
@@ -174,6 +172,3 @@ def build_agent(checkpointer=None):
         interrupt_on={"publish_memo": True},
         checkpointer=checkpointer,
     )
-
-
-agent = build_agent()
