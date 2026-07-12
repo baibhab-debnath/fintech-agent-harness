@@ -11,7 +11,7 @@ from rich.markdown import Markdown as RichMarkdown
 from rich.panel import Panel
 from rich.prompt import Prompt
 
-from agent import build_agent
+from agent import DEFAULT_INTERRUPT_TOOLS, GATEABLE_TOOLS, build_agent
 
 # LangChain logs its own "Error in X callback" warning before re-raising a
 # handler exception (see DemoCallbackHandler.raise_error below) — harmless,
@@ -204,6 +204,24 @@ class DemoCallbackHandler(BaseCallbackHandler):
         self.console.print(Panel("\n".join(lines), title="Plan", border_style="blue", expand=False))
 
 
+def _generic_approval_panel(action_request: dict) -> Panel:
+    """Render an approval panel for any --require-approval tool that doesn't
+    have its own custom rendering (publish_memo is the one exception, since
+    its memo_markdown arg deserves real markdown, not a truncated key/value
+    line like everything else here)."""
+    lines = []
+    for key, value in action_request["args"].items():
+        text = str(value)
+        if len(text) > 300:
+            text = text[:300] + "…"
+        lines.append(f"[bold]{key}:[/bold] {text}")
+    return Panel(
+        "\n".join(lines) if lines else "[dim](no arguments)[/dim]",
+        title=f"Approve {action_request['name']}?",
+        border_style="yellow",
+    )
+
+
 def _handle_interrupt(console: Console, action_request: dict, auto_approve: bool, default_ticker: str) -> dict:
     if action_request["name"] == "publish_memo":
         memo_args = action_request["args"]
@@ -216,8 +234,8 @@ def _handle_interrupt(console: Console, action_request: dict, auto_approve: bool
             )
         )
     else:
-        console.print(f"\n[bold]--- Approval requested: {action_request['name']} ---[/bold]")
-        console.print(action_request["args"])
+        console.print()
+        console.print(_generic_approval_panel(action_request))
 
     if auto_approve:
         console.print("[dim](auto-approved)[/dim]")
@@ -244,16 +262,34 @@ def main(argv=None):
         default=DEFAULT_MAX_TOKENS,
         help=f"Abort the run if cumulative token usage crosses this cap (default: {DEFAULT_MAX_TOKENS:,})",
     )
+    parser.add_argument(
+        "--require-approval",
+        default=",".join(DEFAULT_INTERRUPT_TOOLS),
+        help=(
+            "Comma-separated tool names to gate behind human approval before they run "
+            f"(default: {','.join(DEFAULT_INTERRUPT_TOOLS)}). Valid tools: {', '.join(sorted(GATEABLE_TOOLS))}"
+        ),
+    )
     args = parser.parse_args(argv)
     ticker = args.ticker.upper()
+
+    interrupt_tools = tuple(t.strip() for t in args.require_approval.split(",") if t.strip())
+    unknown_tools = [t for t in interrupt_tools if t not in GATEABLE_TOOLS]
+    if unknown_tools:
+        parser.error(
+            f"--require-approval got unknown tool name(s): {', '.join(unknown_tools)}. "
+            f"Valid tools: {', '.join(sorted(GATEABLE_TOOLS))}"
+        )
 
     console = Console()
     console.rule(f"[bold]Analyst Desk — {ticker}[/bold]")
     if os.environ.get("LANGCHAIN_TRACING_V2", "").lower() in ("true", "1"):
         project = os.environ.get("LANGCHAIN_PROJECT", "default")
         console.print(f"[dim]tracing to LangSmith project '{project}'[/dim]")
+    if interrupt_tools != DEFAULT_INTERRUPT_TOOLS:
+        console.print(f"[dim]human approval required for: {', '.join(interrupt_tools)}[/dim]")
 
-    agent = build_agent(checkpointer=MemorySaver())
+    agent = build_agent(checkpointer=MemorySaver(), interrupt_tools=interrupt_tools)
     handler = DemoCallbackHandler(console, max_tokens=args.max_tokens)
     config = {
         "configurable": {"thread_id": f"analyst-desk-{ticker}"},

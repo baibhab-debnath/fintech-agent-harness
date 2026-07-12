@@ -136,3 +136,63 @@ def test_reject_with_feedback_persists_to_memory(tmp_path, monkeypatch):
         assert len(updated_content) > len(seeded_content)
     finally:
         memory_path.write_text(seeded_content)
+
+
+def test_interrupt_tools_can_gate_a_second_tool(tmp_path, monkeypatch):
+    """--require-approval's general framework: any tool named in
+    interrupt_tools pauses for approval, not just publish_memo. Verifies
+    save_house_preference — the recommended second candidate, since it's
+    the other action with effects that outlast the current run — actually
+    triggers its own separate interrupt when gated, instead of the lead
+    running it straight through on a reject."""
+    from agent import build_agent
+
+    memory_path = Path(__file__).parent.parent / "memory" / "AGENTS.md"
+    seeded_content = memory_path.read_text()
+    monkeypatch.chdir(tmp_path)
+
+    try:
+        agent = build_agent(
+            checkpointer=MemorySaver(),
+            interrupt_tools=("publish_memo", "save_house_preference"),
+        )
+        config = {"configurable": {"thread_id": "test-gate-COST"}}
+
+        result = agent.invoke(
+            {"messages": [{"role": "user", "content": "Research COST and write an investment memo."}]},
+            config=config,
+            version="v2",
+        )
+        assert result.interrupts, "expected the publish_memo interrupt to fire"
+        first_request = result.interrupts[0].value["action_requests"][0]
+        assert first_request["name"] == "publish_memo"
+
+        result = agent.invoke(
+            Command(
+                resume={
+                    "decisions": [
+                        {"type": "reject", "message": "Hedge the stance more explicitly."}
+                    ]
+                }
+            ),
+            config=config,
+            version="v2",
+        )
+        assert result.interrupts, "expected a second interrupt for save_house_preference"
+        second_request = result.interrupts[0].value["action_requests"][0]
+        assert second_request["name"] == "save_house_preference", (
+            f"expected save_house_preference to pause for approval since it's in "
+            f"interrupt_tools, got {second_request['name']!r} instead"
+        )
+
+        while result.interrupts:
+            result = agent.invoke(
+                Command(resume={"decisions": [{"type": "approve"}]}),
+                config=config,
+                version="v2",
+            )
+
+        memo_path = tmp_path / "memo" / "COST.md"
+        assert memo_path.exists()
+    finally:
+        memory_path.write_text(seeded_content)

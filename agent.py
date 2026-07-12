@@ -117,12 +117,43 @@ stays frozen at "pending" after you've actually done the work is a bug, not a de
 """
 
 
-def build_agent(checkpointer=None):
+# Every tool name valid as a --require-approval target. Kept in sync with
+# the toolset actually wired up below (task/write_todos/write_file/read_file/
+# edit_file/ls/glob/grep come from deepagents itself; publish_memo and
+# save_house_preference are ours) so run.py can validate the flag up front
+# instead of a typo'd tool name silently never triggering an interrupt.
+GATEABLE_TOOLS = frozenset(
+    {
+        "write_todos",
+        "task",
+        "ls",
+        "read_file",
+        "write_file",
+        "edit_file",
+        "glob",
+        "grep",
+        "publish_memo",
+        "save_house_preference",
+    }
+)
+
+DEFAULT_INTERRUPT_TOOLS = ("publish_memo",)
+
+
+def build_agent(checkpointer=None, interrupt_tools=DEFAULT_INTERRUPT_TOOLS):
     """Build the Analyst Desk graph.
 
     Callers (the CLI, tests) should pass an explicit checkpointer, e.g.
     `langgraph.checkpoint.memory.MemorySaver()`, for the interrupt/resume
-    flow around `publish_memo` to work across separate `.invoke()` calls.
+    flow to work across separate `.invoke()` calls.
+
+    `interrupt_tools` is the human-in-the-loop gate list: any tool name in
+    it pauses the graph for approval before that tool actually runs, the
+    same mechanism `publish_memo` (the default, and the one irreversible
+    action) already uses. Extending coverage is just adding a name here —
+    e.g. `save_house_preference` is the other tool with effects that
+    outlast the current run, since it persists to memory/AGENTS.md and
+    silently shapes every future run.
 
     The backend is a `CompositeBackend`: `/findings/` stays on the ephemeral
     `workspace/` dir (gitignored, resolved relative to the current working
@@ -169,6 +200,6 @@ def build_agent(checkpointer=None):
         # the prompt-level ban either. If this recurs, the real fix is either
         # upstream in deepagents' edit_file implementation, or a public API to
         # drop individual tools from the agent's toolset (doesn't exist yet).
-        interrupt_on={"publish_memo": True},
+        interrupt_on={tool: True for tool in interrupt_tools},
         checkpointer=checkpointer,
     )
