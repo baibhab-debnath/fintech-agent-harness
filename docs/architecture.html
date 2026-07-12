@@ -1,0 +1,381 @@
+<meta charset="utf-8">
+<title>Analyst Desk — Architecture</title>
+<style>
+:root {
+  --bg: #FBFAF6;
+  --surface: #F1EFE8;
+  --surface-raised: #FFFFFF;
+  --ink: #2C2C2A;
+  --muted: #5F5E5A;
+  --border: #D9D6C9;
+  --accent: #0F6E56;
+  --accent-ink: #085041;
+  --code-bg: #EFEDE3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1B1A17;
+    --surface: #242220;
+    --surface-raised: #2C2A26;
+    --ink: #EDEAE2;
+    --muted: #A8A499;
+    --border: #3A372F;
+    --accent: #57D9AE;
+    --accent-ink: #57D9AE;
+    --code-bg: #2C2A26;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1B1A17;
+  --surface: #242220;
+  --surface-raised: #2C2A26;
+  --ink: #EDEAE2;
+  --muted: #A8A499;
+  --border: #3A372F;
+  --accent: #57D9AE;
+  --accent-ink: #57D9AE;
+  --code-bg: #2C2A26;
+}
+:root[data-theme="light"] {
+  --bg: #FBFAF6;
+  --surface: #F1EFE8;
+  --surface-raised: #FFFFFF;
+  --ink: #2C2C2A;
+  --muted: #5F5E5A;
+  --border: #D9D6C9;
+  --accent: #0F6E56;
+  --accent-ink: #085041;
+  --code-bg: #EFEDE3;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.6;
+  margin: 0;
+  padding: 0 1.25rem 5rem;
+}
+.page {
+  max-width: 1140px;
+  margin: 0 auto;
+}
+h1, h2, h3 {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  text-wrap: balance;
+  color: var(--ink);
+}
+h1 { font-size: 2.1rem; margin: 2.5rem 0 0.4rem; }
+h2 { font-size: 1.4rem; margin: 0 0 0.6rem; display: flex; align-items: baseline; gap: 0.6rem; }
+h2 .kicker { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.75rem; font-weight: 500; color: var(--accent-ink); letter-spacing: 0.04em; }
+.subtitle { color: var(--muted); max-width: 62ch; margin: 0 0 1.75rem; font-size: 1.02rem; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.small { font-size: 0.85rem; }
+nav.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0 2.5rem;
+  padding: 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+nav.toc a {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.8rem;
+  color: var(--accent-ink);
+  text-decoration: none;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+nav.toc a:hover { border-color: var(--border); background: var(--surface-raised); }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.6rem;
+  margin: 0 0 2.5rem;
+  padding: 1rem 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.legend-item { display: flex; align-items: center; gap: 0.55rem; font-size: 0.85rem; }
+.legend-item .note { color: var(--muted); font-weight: 400; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid; flex: none; }
+section { margin: 3.5rem 0; }
+.diagram-card {
+  background: #FBFAF6;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  overflow-x: auto;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+:root[data-theme="dark"] .diagram-card { box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+@media (prefers-color-scheme: dark) {
+  .diagram-card { box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+}
+.diagram-card svg { display: block; min-width: 760px; }
+.caption { color: var(--muted); font-size: 0.85rem; margin-top: 0.6rem; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+th, td {
+  text-align: left;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface);
+}
+tr:last-child td { border-bottom: none; }
+.callout {
+  margin-top: 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid #A32D2D;
+  background: var(--surface);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.9rem;
+}
+.run-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.88rem;
+  margin: 1.5rem 0 0;
+}
+.run-box .prompt { color: var(--muted); }
+footer {
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.ad-diagram text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }.ad-diagram .th { font-size: 13px; font-weight: 600; }.ad-diagram .ts { font-size: 11px; font-weight: 400; }.ad-diagram .tlabel { font-size: 12px; font-weight: 600; }.ad-diagram .arr { stroke: #5F5E5A; stroke-width: 1.5; fill: none; }.ad-diagram .arr-dashed { stroke: #5F5E5A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }.ad-diagram .arr-red { stroke: #A32D2D; stroke-width: 1.5; fill: none; }.ad-diagram .arr-red-dashed { stroke: #A32D2D; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }.ad-diagram .arr-green { stroke: #3B6D11; stroke-width: 1.5; fill: none; }.ad-diagram .container { fill: none; stroke: #B4B2A9; stroke-width: 1; stroke-dasharray: 6 5; }.ad-diagram .junction { fill: #5F5E5A; }
+</style>
+
+<div class="page">
+  <h1>Analyst Desk — Architecture</h1>
+  <p class="subtitle">A <code class="mono">deepagents</code> multi-agent research desk: a lead agent
+    plans, delegates to three subagents in parallel, synthesizes an investment memo, and pauses for
+    human approval before publishing. Three diagrams below cover the run end to end, what it's built
+    from, and every branch it can take — including the guardrails added after live runs found real
+    failure modes.</p>
+
+  <nav class="toc">
+    <a href="#flow">01 &middot; Execution flow</a>
+    <a href="#arch">02 &middot; Component architecture</a>
+    <a href="#branch">03 &middot; Branching &amp; guardrails</a>
+    <a href="#tools">04 &middot; Tools &amp; permissions</a>
+  </nav>
+
+  <div class="legend">
+    <div class="legend-item"><span class="swatch" style="background:#F1EFE8;border-color:#5F5E5A"></span><div><strong>structural / I-O</strong><span class=note> · CLI, filesystem writes, checkpointer</span></div></div><div class="legend-item"><span class="swatch" style="background:#E6F1FB;border-color:#185FA5"></span><div><strong>deterministic tool</strong><span class=note> · plain Python, no LLM call</span></div></div><div class="legend-item"><span class="swatch" style="background:#E1F5EE;border-color:#0F6E56"></span><div><strong>LLM agent call</strong><span class=note> · lead or a subagent</span></div></div><div class="legend-item"><span class="swatch" style="background:#EEEDFE;border-color:#534AB7"></span><div><strong>synthesis</strong><span class=note> · the memo gets written</span></div></div><div class="legend-item"><span class="swatch" style="background:#FAEEDA;border-color:#854F0B"></span><div><strong>human-in-the-loop</strong><span class=note> · interrupt_on / memory writes</span></div></div><div class="legend-item"><span class="swatch" style="background:#EAF3DE;border-color:#3B6D11"></span><div><strong>approve / success</strong></div></div><div class="legend-item"><span class="swatch" style="background:#FCEBEB;border-color:#A32D2D"></span><div><strong>reject / abort</strong><span class=note> · guardrail trips or human rejects</span></div></div>
+  </div>
+
+  <section id="flow">
+    <h2><span class="kicker">01</span> Execution flow</h2>
+    <p class="subtitle">One full run, top to bottom, including the reject-and-retry loop. All three
+      subagents run in isolated context windows and report back only the text they return from
+      <code class="mono">task()</code> — the lead never re-reads their findings from disk, which is
+      what keeps the final synthesis call small enough to fit under the account's token-per-minute
+      cap.</p>
+    <div class="diagram-card"><svg width="100%" viewBox="0 0 1300 1180" role="img" class="ad-diagram" xmlns="http://www.w3.org/2000/svg">
+<title>Analyst Desk execution flow</title>
+<desc>CLI invokes the lead agent, which plans, delegates to three subagents in parallel, writes findings, synthesizes a memo, and pauses at a human approval interrupt before publishing. Reject loops back with feedback saved to memory.</desc>
+<defs><marker id="ad-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ad-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#A32D2D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ad-arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#3B6D11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="560" y="30" width="180" height="44" rx="20" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="650.0" y="52.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">run.py TICKER</text>
+<line x1="650" y1="74" x2="650" y2="120" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="470" y="120" width="360" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="650.0" y="139.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">build_agent()</text><text class="ts" x="650.0" y="158.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">CompositeBackend + MemorySaver checkpointer</text>
+<line x1="650" y1="176" x2="650" y2="220" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="500" y="220" width="300" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="650.0" y="239.0" text-anchor="middle" dominant-baseline="central" fill="#085041">write_todos</text><text class="ts" x="650.0" y="258.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">lead plans the run</text>
+<line x1="650" y1="276" x2="650" y2="320" class="arr" marker-end="url(#ad-arrow)"/>
+<circle cx="650" cy="320" r="3" class="junction"/>
+<path d="M 650 320 L 200 320 L 200 350" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 650 320 L 650 350" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 650 320 L 1100 320 L 1100 350" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<rect x="120" y="330" width="1060" height="180" rx="10" class="container"/>
+<text class="tlabel" x="140" y="350" fill="#5F5E5A">task() — parallel delegation, one isolated context window each</text>
+<rect x="120" y="372" width="260" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="250.0" y="389.0" text-anchor="middle" dominant-baseline="central" fill="#085041">filings-analyst</text><text class="ts" x="250.0" y="408.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">task(subagent_type=&quot;filings-analyst&quot;)</text>
+<rect x="490" y="372" width="260" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="620.0" y="389.0" text-anchor="middle" dominant-baseline="central" fill="#085041">news-analyst</text><text class="ts" x="620.0" y="408.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">task(subagent_type=&quot;news-analyst&quot;)</text>
+<rect x="860" y="372" width="260" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="990.0" y="389.0" text-anchor="middle" dominant-baseline="central" fill="#085041">financials-analyst</text><text class="ts" x="990.0" y="408.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">task(subagent_type=&quot;financials-analyst&quot;)</text>
+<line x1="250" y1="424" x2="250" y2="448" class="arr" marker-end="url(#ad-arrow)"/>
+<line x1="620" y1="424" x2="620" y2="448" class="arr" marker-end="url(#ad-arrow)"/>
+<line x1="990" y1="424" x2="990" y2="448" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="120" y="448" width="260" height="44" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/><text class="th" x="250.0" y="461.0" text-anchor="middle" dominant-baseline="central" fill="#0C447C">read_filing(ticker)</text><text class="ts" x="250.0" y="480.0" text-anchor="middle" dominant-baseline="central" fill="#185FA5">data/snapshots/&lt;T&gt;/filing_10k.md</text>
+<rect x="490" y="448" width="260" height="44" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/><text class="th" x="620.0" y="461.0" text-anchor="middle" dominant-baseline="central" fill="#0C447C">read_news(ticker)</text><text class="ts" x="620.0" y="480.0" text-anchor="middle" dominant-baseline="central" fill="#185FA5">data/snapshots/&lt;T&gt;/news.md</text>
+<rect x="860" y="448" width="260" height="44" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/><text class="th" x="990.0" y="461.0" text-anchor="middle" dominant-baseline="central" fill="#0C447C">read_financials + compute_ratios</text><text class="ts" x="990.0" y="480.0" text-anchor="middle" dominant-baseline="central" fill="#185FA5">data/snapshots/&lt;T&gt;/financials.json</text>
+<path d="M 250 510 L 250 540 L 650 540" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 620 510 L 620 540 L 650 540" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 990 510 L 990 540 L 650 540" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<line x1="650" y1="540" x2="650" y2="570" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="440" y="570" width="420" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="650.0" y="589.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">write_file × 3</text><text class="ts" x="650.0" y="608.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">/findings/filings.md, news.md, financials.md — record only</text>
+<line x1="650" y1="626" x2="650" y2="660" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="410" y="660" width="480" height="48" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="650.0" y="675.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">read_file</text><text class="ts" x="650.0" y="694.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">/skills/memo-house-style/SKILL.md</text>
+<line x1="650" y1="708" x2="650" y2="742" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="470" y="742" width="360" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/><text class="th" x="650.0" y="761.0" text-anchor="middle" dominant-baseline="central" fill="#3C3489">synthesize memo</text><text class="ts" x="650.0" y="780.0" text-anchor="middle" dominant-baseline="central" fill="#534AB7">from findings already in context — no read-back</text>
+<line x1="650" y1="798" x2="650" y2="832" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="430" y="832" width="440" height="60" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/><text class="th" x="650.0" y="853.0" text-anchor="middle" dominant-baseline="central" fill="#633806">publish_memo(ticker, memo_markdown)</text><text class="ts" x="650.0" y="872.0" text-anchor="middle" dominant-baseline="central" fill="#854F0B">interrupt_on — pauses before executing</text>
+<line x1="650" y1="892" x2="650" y2="926" class="arr" marker-end="url(#ad-arrow)"/>
+<circle cx="650" cy="926" r="3" class="junction"/>
+<path d="M 650 926 L 330 926 L 330 960" class="arr-green" marker-end="url(#ad-arrow-green)" fill="none"/>
+<path d="M 650 926 L 970 926 L 970 960" class="arr-red" marker-end="url(#ad-arrow-red)" fill="none"/>
+<rect x="180" y="960" width="300" height="48" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/><text class="th" x="330.0" y="975.0" text-anchor="middle" dominant-baseline="central" fill="#27500A">approve</text><text class="ts" x="330.0" y="994.0" text-anchor="middle" dominant-baseline="central" fill="#3B6D11">human approves in CLI prompt</text>
+<rect x="820" y="960" width="300" height="48" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="970.0" y="975.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">reject + feedback</text><text class="ts" x="970.0" y="994.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">human rejects with a reason</text>
+<line x1="330" y1="1008" x2="330" y2="1040" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="180" y="1040" width="300" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="330.0" y="1057.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">memo/&lt;TICKER&gt;.md written</text><text class="ts" x="330.0" y="1076.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">publish_memo executes, run ends</text>
+<line x1="970" y1="1008" x2="970" y2="1040" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="820" y="1040" width="300" height="52" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/><text class="th" x="970.0" y="1057.0" text-anchor="middle" dominant-baseline="central" fill="#633806">save_house_preference</text><text class="ts" x="970.0" y="1076.0" text-anchor="middle" dominant-baseline="central" fill="#854F0B">appends to memory/AGENTS.md</text>
+<path d="M 970 1092 L 970 1130 L 760 1130 L 760 900 L 650 900" class="arr-red-dashed" marker-end="url(#ad-arrow-red)" fill="none"/>
+<text class="ts" x="978" y="1114" fill="#A32D2D">lead revises the memo,</text>
+<text class="ts" x="978" y="1128" fill="#A32D2D">calls publish_memo again</text>
+</svg></div>
+  </section>
+
+  <section id="arch">
+    <h2><span class="kicker">02</span> Component architecture</h2>
+    <p class="subtitle">What the run in section 01 is actually built from: a
+      <code class="mono">CompositeBackend</code> routes every filesystem call by path prefix into
+      three permission zones, a <code class="mono">MemorySaver</code> checkpointer holds per-thread
+      state for the interrupt/resume cycle, and two independent caps sit alongside everything as a
+      safety net.</p>
+    <div class="diagram-card"><svg width="100%" viewBox="0 0 1300 700" role="img" class="ad-diagram" xmlns="http://www.w3.org/2000/svg">
+<title>Analyst Desk component architecture</title>
+<desc>run.py drives the deepagents orchestration layer (lead + three subagents + tools), which reads/writes through a CompositeBackend routing to three permission zones, checkpointed in memory, and calls out to OpenAI and optionally LangSmith.</desc>
+<defs><marker id="ad-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ad-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#A32D2D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ad-arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#3B6D11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="490" y="30" width="320" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="650.0" y="47.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">run.py</text><text class="ts" x="650.0" y="66.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">DemoCallbackHandler renders every tool/LLM call live</text>
+<line x1="650" y1="82" x2="650" y2="120" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="60" y="120" width="1180" height="180" rx="10" class="container"/>
+<text class="tlabel" x="80" y="140" fill="#5F5E5A">deepagents orchestration (create_deep_agent)</text>
+<rect x="100" y="160" width="260" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="230.0" y="179.0" text-anchor="middle" dominant-baseline="central" fill="#085041">Lead Agent</text><text class="ts" x="230.0" y="198.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">gpt-4o-mini · plans + synthesizes</text>
+<rect x="390" y="160" width="260" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="520.0" y="179.0" text-anchor="middle" dominant-baseline="central" fill="#085041">3 Subagents</text><text class="ts" x="520.0" y="198.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">gpt-4o-mini · isolated context each</text>
+<rect x="680" y="160" width="260" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/><text class="th" x="810.0" y="179.0" text-anchor="middle" dominant-baseline="central" fill="#0C447C">task / write_todos</text><text class="ts" x="810.0" y="198.0" text-anchor="middle" dominant-baseline="central" fill="#185FA5">delegation &amp; planning tools</text>
+<rect x="970" y="160" width="260" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/><text class="th" x="1100.0" y="179.0" text-anchor="middle" dominant-baseline="central" fill="#0C447C">publish_memo / save_house_preference</text><text class="ts" x="1100.0" y="198.0" text-anchor="middle" dominant-baseline="central" fill="#185FA5">the two tools the lead alone holds</text>
+<line x1="230" y1="216" x2="230" y2="250" class="arr" marker-end="url(#ad-arrow)"/>
+<line x1="520" y1="216" x2="520" y2="250" class="arr" marker-end="url(#ad-arrow)"/>
+<line x1="810" y1="216" x2="810" y2="250" class="arr" marker-end="url(#ad-arrow)"/>
+<line x1="1100" y1="216" x2="1100" y2="250" class="arr" marker-end="url(#ad-arrow)"/>
+<circle cx="650" cy="250" r="3" class="junction"/>
+<path d="M 230 250 L 650 250" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 520 250 L 650 250" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 810 250 L 650 250" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 1100 250 L 650 250" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<line x1="650" y1="250" x2="650" y2="300" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="60" y="300" width="1180" height="220" rx="10" class="container"/>
+<text class="tlabel" x="80" y="320" fill="#5F5E5A">CompositeBackend — routes by path prefix, gitignored /findings/ workspace</text>
+<rect x="100" y="342" width="340" height="68" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="270.0" y="367.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">/skills/</text><text class="ts" x="270.0" y="386.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">read-only · FilesystemPermission denies write</text>
+<rect x="480" y="342" width="340" height="68" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/><text class="th" x="650.0" y="367.0" text-anchor="middle" dominant-baseline="central" fill="#633806">/memory/</text><text class="ts" x="650.0" y="386.0" text-anchor="middle" dominant-baseline="central" fill="#854F0B">write denied except via save_house_preference (append-only)</text>
+<rect x="860" y="342" width="340" height="68" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="1030.0" y="367.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">/findings/ &amp; /memo/</text><text class="ts" x="1030.0" y="386.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">workspace/ scratch · /memo/ only via publish_memo</text>
+<rect x="100" y="430" width="340" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="270.0" y="449.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">MemorySaver checkpointer</text><text class="ts" x="270.0" y="468.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">per-thread state, in-process only</text>
+<rect x="480" y="430" width="340" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="650.0" y="449.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">recursion_limit = 50</text><text class="ts" x="650.0" y="468.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">hard cap on graph super-steps</text>
+<rect x="860" y="430" width="340" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="1030.0" y="449.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">--max-tokens (default 150K)</text><text class="ts" x="1030.0" y="468.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">on_llm_end aborts the run over cap</text>
+<line x1="650" y1="520" x2="650" y2="560" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="60" y="560" width="1180" height="110" rx="10" class="container"/>
+<text class="tlabel" x="80" y="580" fill="#5F5E5A">External dependencies</text>
+<rect x="100" y="600" width="300" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="250.0" y="617.0" text-anchor="middle" dominant-baseline="central" fill="#085041">OpenAI API</text><text class="ts" x="250.0" y="636.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">all lead + subagent LLM calls</text>
+<rect x="440" y="600" width="300" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="590.0" y="617.0" text-anchor="middle" dominant-baseline="central" fill="#085041">LangSmith (optional)</text><text class="ts" x="590.0" y="636.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">LANGCHAIN_TRACING_V2=true</text>
+<rect x="780" y="600" width="340" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="950.0" y="617.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">data/snapshots/*.json,*.md</text><text class="ts" x="950.0" y="636.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">static synthetic COST/NVDA data</text>
+</svg></div>
+  </section>
+
+  <section id="branch">
+    <h2><span class="kicker">03</span> Branching &amp; guardrails</h2>
+    <p class="subtitle">Every path the run can take that isn't the happy path. The token-budget and
+      recursion-limit branches aren't hypothetical — a live run during development hit exactly the
+      left branch: the lead re-read its own findings back from disk against instructions, spiraled to
+      259K tokens, and got caught by the recursion limit before the token budget (a bug in the budget
+      check itself, since fixed) could catch it first.</p>
+    <div class="diagram-card"><svg width="100%" viewBox="0 0 1300 900" role="img" class="ad-diagram" xmlns="http://www.w3.org/2000/svg">
+<title>Analyst Desk branching and guardrails</title>
+<desc>Every LLM call is guarded by a token budget and a recursion limit. The one deliberate human decision point is the publish_memo interrupt, which branches to approve or reject-and-retry. A defensive fallback covers anything unexpected after publish_memo already succeeded.</desc>
+<defs><marker id="ad-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ad-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#A32D2D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ad-arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#3B6D11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="70" y="30" width="420" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="280.0" y="49.0" text-anchor="middle" dominant-baseline="central" fill="#085041">Any LLM call (lead or subagent)</text><text class="ts" x="280.0" y="68.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">on_llm_end fires after every completion</text>
+<line x1="280" y1="86" x2="280" y2="130" class="arr" marker-end="url(#ad-arrow)"/>
+<circle cx="280" cy="130" r="3" class="junction"/>
+<path d="M 280 130 L 280 160" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 280 130 L 700 130 L 700 160" class="arr-red-dashed" marker-end="url(#ad-arrow-red)" fill="none"/>
+<path d="M 280 130 L 1060 130 L 1060 160" class="arr-red-dashed" marker-end="url(#ad-arrow-red)" fill="none"/>
+<rect x="130" y="160" width="300" height="48" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/><text class="th" x="280.0" y="175.0" text-anchor="middle" dominant-baseline="central" fill="#27500A">under both caps</text><text class="ts" x="280.0" y="194.0" text-anchor="middle" dominant-baseline="central" fill="#3B6D11">continue the run</text>
+<rect x="550" y="160" width="300" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="700.0" y="179.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">cumulative tokens &gt; --max-tokens</text><text class="ts" x="700.0" y="198.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">TokenBudgetExceeded, raise_error=True</text>
+<rect x="910" y="160" width="300" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="1060.0" y="179.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">super-steps &gt; recursion_limit (50)</text><text class="ts" x="1060.0" y="198.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">LangGraph's own GraphRecursionError</text>
+<line x1="700" y1="216" x2="700" y2="260" class="arr" marker-end="url(#ad-arrow)"/>
+<line x1="1060" y1="216" x2="1060" y2="260" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="600" y="260" width="500" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="850.0" y="279.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">Run aborted</text><text class="ts" x="850.0" y="298.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">"Stopped: token budget" or "Run failed" panel, memo not published</text>
+<line x1="280" y1="208" x2="280" y2="340" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="70" y="340" width="420" height="56" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/><text class="th" x="280.0" y="359.0" text-anchor="middle" dominant-baseline="central" fill="#633806">publish_memo(ticker, memo_markdown)</text><text class="ts" x="280.0" y="378.0" text-anchor="middle" dominant-baseline="central" fill="#854F0B">interrupt_on pauses before it runs</text>
+<line x1="280" y1="396" x2="280" y2="440" class="arr" marker-end="url(#ad-arrow)"/>
+<circle cx="280" cy="440" r="3" class="junction"/>
+<path d="M 280 440 L 150 440 L 150 470" class="arr-green" marker-end="url(#ad-arrow-green)" fill="none"/>
+<path d="M 280 440 L 410 440 L 410 470" class="arr-red" marker-end="url(#ad-arrow-red)" fill="none"/>
+<rect x="30" y="470" width="240" height="48" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/><text class="th" x="150.0" y="485.0" text-anchor="middle" dominant-baseline="central" fill="#27500A">approve</text><text class="ts" x="150.0" y="504.0" text-anchor="middle" dominant-baseline="central" fill="#3B6D11">resume with {type: approve}</text>
+<rect x="300" y="470" width="240" height="48" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="420.0" y="485.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">reject</text><text class="ts" x="420.0" y="504.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">resume with {type: reject, message}</text>
+<line x1="150" y1="518" x2="150" y2="552" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="30" y="552" width="240" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="150.0" y="571.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">memo/&lt;TICKER&gt;.md written</text><text class="ts" x="150.0" y="590.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">publish_memo executes for real</text>
+<line x1="410" y1="518" x2="410" y2="552" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="300" y="552" width="240" height="64" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/><text class="th" x="420.0" y="575.0" text-anchor="middle" dominant-baseline="central" fill="#633806">save_house_preference</text><text class="ts" x="420.0" y="594.0" text-anchor="middle" dominant-baseline="central" fill="#854F0B">appends memory/AGENTS.md, lead revises the memo</text>
+<path d="M 410 616 L 410 660 L 280 660 L 280 415" class="arr-red-dashed" marker-end="url(#ad-arrow-red)" fill="none"/>
+<text class="ts" x="418" y="640" fill="#A32D2D">calls publish_memo again</text>
+<line x1="150" y1="608" x2="150" y2="660" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="30" y="660" width="240" height="48" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/><text class="th" x="150.0" y="675.0" text-anchor="middle" dominant-baseline="central" fill="#27500A">Final response panel</text><text class="ts" x="150.0" y="694.0" text-anchor="middle" dominant-baseline="central" fill="#3B6D11">green, with token/cost summary</text>
+<line x1="150" y1="708" x2="150" y2="750" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="70" y="750" width="420" height="90" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="280.0" y="786.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">Anything else unexpected here</text><text class="ts" x="280.0" y="805.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">e.g. AIMessage.content came back as a list — the markdown_it crash this session actually hit</text>
+<line x1="280" y1="840" x2="280" y2="870" class="arr" marker-end="url(#ad-arrow)"/>
+<circle cx="280" cy="870" r="0" class="junction"/>
+<path d="M 280 840 L 150 840 L 150 200" class="arr-dashed" marker-end="url(#ad-arrow)" fill="none"/>
+<text class="ts" x="158" y="820" fill="#5F5E5A">memo file exists on disk?</text>
+<rect x="560" y="750" width="420" height="90" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/><text class="th" x="770.0" y="786.0" text-anchor="middle" dominant-baseline="central" fill="#27500A">yes → render as success anyway</text><text class="ts" x="770.0" y="805.0" text-anchor="middle" dominant-baseline="central" fill="#3B6D11">green panel with the real memo + a dim error footnote, not a scary crash</text>
+<rect x="1010" y="750" width="260" height="90" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="1140.0" y="786.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">no → "Run failed"</text><text class="ts" x="1140.0" y="805.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">red panel, re-raised, exit 1</text>
+<path d="M 490 795 L 560 795" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
+<path d="M 490 795 L 1010 795" class="arr-dashed" marker-end="url(#ad-arrow)" fill="none"/>
+</svg></div>
+  </section>
+
+  <section id="tools">
+    <h2><span class="kicker">04</span> Tools &amp; permissions</h2>
+    <p class="subtitle">Every tool in the system, who calls it, what it touches on disk, and the rule
+      that governs it. The lead has one strictly more powerful toolset than any subagent — it's the
+      only role that can delegate, finalize, or persist a preference.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tool</th><th>Called by</th><th>Touches</th><th>Notes</th></tr></thead>
+        <tbody><tr><td class="mono">write_todos</td><td>lead</td><td class="mono small">in-memory todo list</td><td>planning — called again every step transition</td></tr><tr><td class="mono">task</td><td>lead</td><td class="mono small">spawns a subagent graph</td><td>delegation, one isolated context window per call</td></tr><tr><td class="mono">read_filing</td><td>filings-analyst</td><td class="mono small">data/snapshots/&lt;T&gt;/filing_10k.md</td><td>read-only, deterministic</td></tr><tr><td class="mono">read_news</td><td>news-analyst</td><td class="mono small">data/snapshots/&lt;T&gt;/news.md</td><td>read-only, deterministic</td></tr><tr><td class="mono">read_financials</td><td>financials-analyst</td><td class="mono small">data/snapshots/&lt;T&gt;/financials.json</td><td>read-only, deterministic</td></tr><tr><td class="mono">compute_ratios</td><td>financials-analyst</td><td class="mono small">financials JSON already in hand</td><td>pure computation, no I/O</td></tr><tr><td class="mono">write_file</td><td>lead</td><td class="mono small">/findings/*.md</td><td>record-keeping, written once, never read back</td></tr><tr><td class="mono">read_file</td><td>lead</td><td class="mono small">/skills/memo-house-style/SKILL.md</td><td>read-only</td></tr><tr><td class="mono">edit_file</td><td>lead has access, use discouraged</td><td class="mono small">any writable path</td><td>&#9888; live-fire incident: one call ballooned a ~1KB file to 405MB and OOM-killed the process &mdash; see callout below</td></tr><tr><td class="mono">publish_memo</td><td>lead</td><td class="mono small">memo/&lt;TICKER&gt;.md</td><td>gated by interrupt_on &mdash; the only way to finalize a memo</td></tr><tr><td class="mono">save_house_preference</td><td>lead</td><td class="mono small">memory/AGENTS.md</td><td>append-only &mdash; the only way to persist reviewer feedback</td></tr></tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>Why <span class="mono">edit_file</span> is banned in the lead's own instructions but
+      still reachable:</strong> <span class="mono">FilesystemPermission</span> only distinguishes
+      <span class="mono">read</span> from <span class="mono">write</span>, not individual tools, so
+      there's no permission rule that blocks <span class="mono">edit_file</span> specifically while
+      leaving <span class="mono">write_file</span> allowed for the one-time findings write. The
+      prompt says not to use it; the model doesn't always listen.
+    </div>
+  </section>
+
+  <div class="run-box"><span class="prompt">$</span> python run.py COST</div>
+
+  <footer>
+    Generated for the Analyst Desk conference demo, companion to the <span class="mono">Fin</span>
+    repo's Fraud Guard demo — same color-by-category diagram language (gray = structural, blue =
+    deterministic, teal = LLM agent, purple = synthesis, amber = human decision, green/red =
+    approve/reject) across both talks. Open locally with
+    <span class="mono">open docs/architecture.html</span>, no server required.
+  </footer>
+</div>
