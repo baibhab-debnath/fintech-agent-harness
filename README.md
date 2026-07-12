@@ -37,7 +37,39 @@ updates as todos complete, colored delegation lines as the lead fans
 work out to the three subagents, file operations as they happen, and a
 proper approval panel with the memo rendered as real markdown. Approve
 or reject (with feedback) when prompted; on reject the lead revises and
-asks again.
+asks again. A token/cost summary prints after every run.
+
+## Guardrails
+
+Three things worth knowing about for anyone extending this past a demo:
+
+- **Token budget** — `--max-tokens` (default 150,000) aborts the run the
+  moment cumulative usage across the lead and all three subagents crosses
+  the cap, instead of letting a stuck agent keep spending. `run.py` also
+  sets a `recursion_limit` of 50 super-steps as a second, cheaper backstop
+  against genuine infinite loops. Both are single-user, single-run knobs —
+  this is a CLI demo, not a multi-tenant service, so "per request / per
+  user / global" collapses to one.
+- **Tracing** — uncomment the `LANGCHAIN_TRACING_V2` block in `.env.example`
+  and every run traces to [LangSmith](https://smith.langchain.com): full
+  input/output at every step, across the lead and all three subagents, no
+  code changes required.
+- **Evals** — `tests/test_agent_smoke.py` runs a real end-to-end research +
+  memo cycle against `OPENAI_API_KEY` and checks the output, not just that
+  it didn't crash: all six required sections present (`_assert_valid_memo`),
+  the disclaimer line verbatim, and — a behavioral check, not just a
+  structural one — no definitive buy/sell language anywhere in the memo,
+  which is the one rule `skills/memo-house-style/SKILL.md` cares most
+  about. Run with `pytest` (needs `OPENAI_API_KEY`; skips cleanly without
+  it).
+
+Already in place from earlier in the build: `interrupt_on={"publish_memo":
+True}` gates the one irreversible action behind human approval,
+`FilesystemPermission` denies writes to `/skills/` and `/memory/`, and the
+agent's toolset is a fixed allowlist — there's no dynamic tool-loading for
+a "capability scoping" concern to apply to. Subagents are also already
+grounded in `data/snapshots/*` rather than parametric memory — they have no
+tool that lets them answer from anything else.
 
 ## Demo script
 

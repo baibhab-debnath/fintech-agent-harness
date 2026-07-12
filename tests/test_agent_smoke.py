@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,35 @@ pytestmark = pytest.mark.skipif(
     not os.environ.get("OPENAI_API_KEY"),
     reason="requires OPENAI_API_KEY for a real LLM call",
 )
+
+# Required sections from skills/memo-house-style/SKILL.md, in order.
+REQUIRED_SECTIONS = ["Summary", "Business Overview", "Financial Health", "Recent News", "Risks", "Stance"]
+
+# Deliberately narrow, not a blanket ban on "buy"/"sell" — those words show
+# up in legitimate financial vocabulary (SG&A/"selling expenses",
+# "sell-through rate", "bulk-buying power"). These patterns only match
+# actual definitive recommendation phrasing, which the house style forbids.
+FORBIDDEN_STANCE_PATTERNS = [
+    r"\bstrong buy\b",
+    r"\b(buy|sell) rating\b",
+    r"\bwe (recommend|suggest) (buying|selling)\b",
+    r"\b(buy|sell) the stock\b",
+    r"\boutperform\b",
+    r"\bunderperform\b",
+]
+
+
+def _assert_valid_memo(content: str) -> None:
+    """Automated eval for a published memo: binary section/disclaimer checks
+    plus a behavioral check that the house style's "never recommend buy/sell"
+    rule actually held, not just that a memo was produced at all."""
+    assert "Demo output for illustration only — not investment advice." in content
+    for section in REQUIRED_SECTIONS:
+        pattern = re.compile(rf"^#{{1,3}}\s*\**{re.escape(section)}\**", re.MULTILINE | re.IGNORECASE)
+        assert pattern.search(content), f"memo is missing required section: {section}"
+    lowered = content.lower()
+    for forbidden in FORBIDDEN_STANCE_PATTERNS:
+        assert not re.search(forbidden, lowered), f"memo contains definitive buy/sell language matching {forbidden!r}"
 
 
 @pytest.mark.parametrize("ticker", ["COST", "NVDA"])
@@ -44,8 +74,7 @@ def test_full_run_produces_approved_memo(tmp_path, monkeypatch, ticker):
 
     memo_path = tmp_path / "memo" / f"{ticker}.md"
     assert memo_path.exists()
-    content = memo_path.read_text()
-    assert "Demo output for illustration only — not investment advice." in content
+    _assert_valid_memo(memo_path.read_text())
 
 
 def test_reject_with_feedback_persists_to_memory(tmp_path, monkeypatch):
