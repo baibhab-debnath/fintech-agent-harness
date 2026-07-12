@@ -91,10 +91,7 @@ For each request:
 Keep the todo list live as you work: call write_todos again every time you start or \
 finish a step, marking it in_progress when you begin and completed when you're done. \
 The user is watching this list update in real time to track progress — a list that \
-stays frozen at "pending" after you've actually done the work is a bug, not a detail. \
-Every todo's content must be a single plain string, never a list of strings — write \
-"Delegate to filings-analyst, news-analyst, and financials-analyst", not \
-["Delegate to filings-analyst", "Delegate to news-analyst", ...].
+stays frozen at "pending" after you've actually done the work is a bug, not a detail.
 
 2. Delegate to all three subagents using the task tool, passing the ticker in each \
    task. Each subagent's reply IS its finding — you already have the full text of \

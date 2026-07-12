@@ -16,6 +16,28 @@ STATUS_STYLE = {"pending": "dim", "in_progress": "yellow", "completed": "green"}
 
 FILE_VERB = {"write_file": "wrote", "read_file": "read", "edit_file": "edited"}
 
+
+def _message_text(content: str | list) -> str:
+    """Coerce a message's `.content` to plain text for rich.markdown.Markdown.
+
+    `BaseMessage.content` is typed `str | list[str | dict]` — a closing
+    AIMessage can legitimately come back as a list of content blocks rather
+    than a plain string. `rich`'s Markdown renderer (via `markdown_it`)
+    requires a `str` and raises `TypeError` on anything else, which is
+    exactly the "Input data should be a string, not <class 'list'>" crash
+    seen after publish_memo: this function was passing `.content` straight
+    into RichMarkdown() unchecked.
+    """
+    if isinstance(content, str):
+        return content
+    parts = []
+    for block in content:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict):
+            parts.append(block.get("text", ""))
+    return "\n".join(parts)
+
 SUBAGENT_COLOR = {
     "filings-analyst": "cyan",
     "news-analyst": "magenta",
@@ -159,21 +181,17 @@ def main(argv=None):
                 version="v2",
             )
 
-        final_message = result.value["messages"][-1].content
+        final_message = _message_text(result.value["messages"][-1].content)
         console.print()
         console.print(Panel(RichMarkdown(final_message), title="Final response", border_style="green"))
     except Exception as exc:
         console.print()
         memo_path = Path("memo") / f"{ticker}.md"
         if memo_path.exists():
-            # publish_memo already ran and wrote the file by this point — what
-            # crashed is the lead's very next tool call, a write_todos marking
-            # the last step complete. Its args schema requires each todo's
-            # content to be a plain str, and StructuredTool doesn't catch that
-            # validation error by default, so it kills the run right after the
-            # memo it's marking "done" was already written successfully. The
-            # outcome the demo cares about (the memo) is unaffected, so show it
-            # as the success it is rather than surfacing the internal error.
+            # Defensive fallback for anything unexpected after publish_memo
+            # already succeeded and wrote the file — the outcome the demo
+            # cares about is unaffected, so show it as the success it is
+            # rather than surfacing an internal error.
             console.print(
                 Panel(
                     RichMarkdown(memo_path.read_text()),
