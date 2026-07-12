@@ -159,6 +159,18 @@ def build_agent(checkpointer=None):
             # find/replace when asked to hand-edit it.
             FilesystemPermission(operations=["write"], paths=["/memory/**"], mode="deny"),
         ],
+        # edit_file's find/replace corruption isn't unique to /memory/AGENTS.md
+        # above: a live CLI run on 2026-07-12 showed the lead call edit_file on
+        # a /findings/*.md file it had just written (despite LEAD_SYSTEM_PROMPT
+        # step 3 explicitly forbidding it), and that single call ballooned a
+        # ~1KB file to 405MB, spiking process memory into the tens of GB and
+        # getting it OOM-killed. There's no FilesystemPermission left to deny
+        # this with — operations only distinguishes "read"/"write", not
+        # individual tools, and write_file must stay allowed on /findings/ for
+        # the one-time record-keeping write. gpt-4o-mini doesn't reliably honor
+        # the prompt-level ban either. If this recurs, the real fix is either
+        # upstream in deepagents' edit_file implementation, or a public API to
+        # drop individual tools from the agent's toolset (doesn't exist yet).
         interrupt_on={"publish_memo": True},
         checkpointer=checkpointer,
     )

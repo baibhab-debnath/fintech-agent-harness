@@ -1,9 +1,119 @@
 import argparse
+from pathlib import Path
 
+from langchain_core.callbacks import BaseCallbackHandler
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
+from rich.console import Console
+from rich.markdown import Markdown as RichMarkdown
+from rich.panel import Panel
+from rich.prompt import Prompt
 
 from agent import build_agent
+
+STATUS_GLYPH = {"pending": "○", "in_progress": "◐", "completed": "✓"}
+STATUS_STYLE = {"pending": "dim", "in_progress": "yellow", "completed": "green"}
+
+FILE_VERB = {"write_file": "wrote", "read_file": "read", "edit_file": "edited"}
+
+SUBAGENT_COLOR = {
+    "filings-analyst": "cyan",
+    "news-analyst": "magenta",
+    "financials-analyst": "green",
+}
+
+
+class DemoCallbackHandler(BaseCallbackHandler):
+    """Prints each tool call as it happens.
+
+    Deep agents run subagents synchronously inside the `task` tool, and
+    langgraph's config propagation (see the `task` tool's own comment in
+    deepagents/middleware/subagents.py) forwards our callbacks into that
+    nested run automatically — so this also sees each subagent's internal
+    tool calls (read_filing, compute_ratios, ...), tagged via parent_run_id
+    to the delegation that spawned them.
+    """
+
+    def __init__(self, console: Console) -> None:
+        self.console = console
+        self._subagent_by_run: dict = {}
+
+    def _nested_label(self, parent_run_id):
+        subagent = self._subagent_by_run.get(parent_run_id)
+        if not subagent:
+            return "", ""
+        color = SUBAGENT_COLOR.get(subagent, "white")
+        return "  ", f"[{color}]{subagent}[/{color}] "
+
+    def on_tool_start(self, serialized, input_str, *, run_id, parent_run_id=None, inputs=None, **kwargs):
+        name = serialized.get("name", "tool")
+        call_args = inputs or {}
+        indent, prefix = self._nested_label(parent_run_id)
+
+        if name == "task":
+            subagent = call_args.get("subagent_type", "subagent")
+            self._subagent_by_run[run_id] = subagent
+            color = SUBAGENT_COLOR.get(subagent, "white")
+            self.console.print(f"[bold {color}]→ delegating to {subagent}[/bold {color}]")
+        elif name == "write_todos":
+            self._print_todos(call_args.get("todos", []))
+        elif name in FILE_VERB:
+            path = call_args.get("file_path", "")
+            self.console.print(f"{indent}[dim]{prefix}{FILE_VERB[name]} {path}[/dim]")
+        elif name == "save_house_preference":
+            self.console.print(f"{indent}[dim]{prefix}saving house preference[/dim]")
+        elif name == "publish_memo":
+            pass  # rendered explicitly by the approval panel in main()
+        else:
+            self.console.print(f"{indent}[dim]{prefix}{name}[/dim]")
+
+    def on_tool_end(self, output, *, run_id, parent_run_id=None, **kwargs):
+        subagent = self._subagent_by_run.pop(run_id, None)
+        if subagent:
+            color = SUBAGENT_COLOR.get(subagent, "white")
+            self.console.print(f"[{color}]✓ {subagent} done[/{color}]")
+
+    def on_tool_error(self, error, *, run_id, parent_run_id=None, **kwargs):
+        subagent = self._subagent_by_run.pop(run_id, None)
+        label = f"{subagent} " if subagent else ""
+        self.console.print(f"[bold red]✗ {label}failed: {error}[/bold red]")
+
+    def _print_todos(self, todos):
+        if not todos:
+            return
+        lines = []
+        for todo in todos:
+            status = todo.get("status", "pending")
+            glyph = STATUS_GLYPH.get(status, "○")
+            style = STATUS_STYLE.get(status, "dim")
+            lines.append(f"[{style}]{glyph} {todo.get('content', '')}[/{style}]")
+        self.console.print(Panel("\n".join(lines), title="Plan", border_style="blue", expand=False))
+
+
+def _handle_interrupt(console: Console, action_request: dict, auto_approve: bool, default_ticker: str) -> dict:
+    if action_request["name"] == "publish_memo":
+        memo_args = action_request["args"]
+        console.print()
+        console.print(
+            Panel(
+                RichMarkdown(memo_args.get("memo_markdown", "")),
+                title=f"Approve memo for {memo_args.get('ticker', default_ticker)}?",
+                border_style="yellow",
+            )
+        )
+    else:
+        console.print(f"\n[bold]--- Approval requested: {action_request['name']} ---[/bold]")
+        console.print(action_request["args"])
+
+    if auto_approve:
+        console.print("[dim](auto-approved)[/dim]")
+        return {"type": "approve"}
+
+    choice = Prompt.ask("Approve (a) or reject with feedback (r)?", choices=["a", "r"], default="a")
+    if choice == "r":
+        reason = Prompt.ask("Feedback")
+        return {"type": "reject", "message": reason}
+    return {"type": "approve"}
 
 
 def main(argv=None):
@@ -15,47 +125,62 @@ def main(argv=None):
         help="Skip the interactive approval prompt (for scripted/CI runs)",
     )
     args = parser.parse_args(argv)
+    ticker = args.ticker.upper()
+
+    console = Console()
+    console.rule(f"[bold]Analyst Desk — {ticker}[/bold]")
 
     agent = build_agent(checkpointer=MemorySaver())
-    config = {"configurable": {"thread_id": f"analyst-desk-{args.ticker.upper()}"}}
+    config = {
+        "configurable": {"thread_id": f"analyst-desk-{ticker}"},
+        "callbacks": [DemoCallbackHandler(console)],
+    }
 
-    result = agent.invoke(
-        {
-            "messages": [
-                {
-                    "role": "user",
-                    "content": f"Research {args.ticker.upper()} and write an investment memo.",
-                }
-            ]
-        },
-        config=config,
-        version="v2",
-    )
-
-    while result.interrupts:
-        action_request = result.interrupts[0].value["action_requests"][0]
-        print(f"\n--- Approval requested: {action_request['name']} ---")
-        print(f"Args: {action_request['args']}\n")
-
-        if args.auto_approve:
-            decision = {"type": "approve"}
-        else:
-            choice = input("[a]pprove / [r]eject (with feedback)? ").strip().lower()
-            if choice == "r":
-                reason = input("Feedback: ")
-                decision = {"type": "reject", "message": reason}
-            else:
-                decision = {"type": "approve"}
-
+    try:
         result = agent.invoke(
-            Command(resume={"decisions": [decision]}),
+            {
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": f"Research {ticker} and write an investment memo.",
+                    }
+                ]
+            },
             config=config,
             version="v2",
         )
 
-    final_message = result.value["messages"][-1].content
-    print("\n--- Final response ---")
-    print(final_message)
+        while result.interrupts:
+            action_request = result.interrupts[0].value["action_requests"][0]
+            decision = _handle_interrupt(console, action_request, args.auto_approve, ticker)
+            result = agent.invoke(
+                Command(resume={"decisions": [decision]}),
+                config=config,
+                version="v2",
+            )
+
+        final_message = result.value["messages"][-1].content
+        console.print()
+        console.print(Panel(RichMarkdown(final_message), title="Final response", border_style="green"))
+    except Exception as exc:
+        console.print()
+        memo_path = Path("memo") / f"{ticker}.md"
+        if memo_path.exists():
+            # publish_memo already ran and wrote the file — this crash hit during
+            # the lead's closing turn afterward (seen intermittently, upstream in
+            # the agent framework's message handling, not reproducible on demand).
+            # The memo itself is not affected, so say so plainly instead of
+            # showing a bare failure right after a successful publish.
+            console.print(
+                Panel(
+                    f"{memo_path} was written successfully before this error hit.\n\n{exc}",
+                    title="Memo published, but the run hit an error afterward",
+                    border_style="yellow",
+                )
+            )
+        else:
+            console.print(Panel(str(exc), title="Run failed", border_style="red"))
+            raise SystemExit(1) from exc
 
 
 if __name__ == "__main__":
