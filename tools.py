@@ -57,7 +57,15 @@ def compute_ratios(financials_json: str) -> str:
 
 
 def publish_memo(ticker: str, memo_markdown: str) -> str:
-    """Write the finalized investment memo for a ticker to memo/<TICKER>.md."""
+    """Finalize and submit the investment memo for human approval.
+
+    This is the ONLY way to finalize a memo. It is not interchangeable with
+    write_file: calling write_file on a memo path instead of calling this
+    tool skips the required human approval step entirely, and the memo will
+    never reach the reviewer. Call this exactly once per memo, with the
+    complete final markdown text, as the last step after synthesizing the
+    memo from the analysts' findings.
+    """
     ticker = ticker.upper()
     memo_dir = Path("memo")
     memo_dir.mkdir(exist_ok=True)

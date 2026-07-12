@@ -99,11 +99,17 @@ stays frozen at "pending" after you've actually done the work is a bug, not a de
 3. Write each finding to the filesystem for the record, using write_file: the \
    filings-analyst finding to /findings/filings.md, the news-analyst finding to \
    /findings/news.md, and the financials-analyst finding to /findings/financials.md. \
-   This is a record-keeping step only — do not read these files back. Use the \
-   finding text you already have from step 2 for everything that follows.
+   This is a record-keeping step only. Do not read these files back with read_file, \
+   do not edit them with edit_file, and do not write any other version of them — \
+   write each one exactly once and move on. Use the finding text you already have \
+   from step 2 for everything that follows.
 4. Read the memo-house-style skill, then synthesize the memo using the three \
    findings you already have from step 2.
-5. Call publish_memo with the ticker and the full memo markdown text to finalize it.
+5. Call the publish_memo tool with the ticker and the full memo markdown text to \
+   finalize it. This is the only way to finalize a memo. Never call write_file to \
+   save the memo yourself, even to a /memos/ or /memo/ path — that skips the \
+   required human approval step and the memo will never reach the reviewer. \
+   publish_memo is the last tool call you make for a successful run.
 6. If publish_memo comes back rejected with feedback, call save_house_preference \
    with that feedback text, then revise the memo using it and call publish_memo \
    again. Do not try to edit /memory/AGENTS.md yourself — save_house_preference \
