@@ -137,7 +137,7 @@ GATEABLE_TOOLS = frozenset(
     }
 )
 
-DEFAULT_INTERRUPT_TOOLS = ("publish_memo",)
+DEFAULT_INTERRUPT_TOOLS = ("publish_memo", "save_house_preference")
 
 
 def build_agent(checkpointer=None, interrupt_tools=DEFAULT_INTERRUPT_TOOLS):
@@ -148,12 +148,11 @@ def build_agent(checkpointer=None, interrupt_tools=DEFAULT_INTERRUPT_TOOLS):
     flow to work across separate `.invoke()` calls.
 
     `interrupt_tools` is the human-in-the-loop gate list: any tool name in
-    it pauses the graph for approval before that tool actually runs, the
-    same mechanism `publish_memo` (the default, and the one irreversible
-    action) already uses. Extending coverage is just adding a name here —
-    e.g. `save_house_preference` is the other tool with effects that
-    outlast the current run, since it persists to memory/AGENTS.md and
-    silently shapes every future run.
+    it pauses the graph for approval before that tool actually runs.
+    Defaults to `publish_memo` (the one irreversible action) and
+    `save_house_preference` (the other tool with effects that outlast the
+    current run, since it persists to memory/AGENTS.md and silently shapes
+    every future run) — extending coverage further is just adding a name.
 
     The backend is a `CompositeBackend`: `/findings/` stays on the ephemeral
     `workspace/` dir (gitignored, resolved relative to the current working
