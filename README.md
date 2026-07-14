@@ -174,6 +174,17 @@ recursion limit) — lives in `docs/architecture.html`. It's a
 self-contained page with no server or internet dependency; open it with
 `open docs/architecture.html`.
 
+**The literal compiled LangGraph** — the framework's own internal
+node/middleware pipeline, not the conceptual diagrams above — via
+`uv run python graph.py`. Prints Mermaid text (no image, no server, no
+`langgraph dev`, no LangSmith account); paste it into a fenced
+` ```mermaid ` block (GitHub renders it natively) or
+[mermaid.live](https://mermaid.live) for an image. Building the agent
+only constructs the graph, so this doesn't need a real `OPENAI_API_KEY`.
+(`langgraph dev`/Studio was deliberately dropped from this repo earlier —
+its single-worker dev server hit reproducible deadlocks on this exact
+workload — so this is the supported way to see the graph, not that.)
+
 ### Module layout
 
 The code is split by concern rather than kept in one script, so each file
@@ -201,6 +212,9 @@ has a single reason to change:
   unlike `progress.py`'s automatic callbacks.
 - **`run.py`** — the CLI entrypoint. Just `argparse` and `main()`'s
   orchestration, importing everything above.
+- **`graph.py`** — prints the compiled graph as Mermaid text. The one
+  file that doesn't import `run.py`/`progress.py`/`approval.py` at all;
+  it only needs `agent.py`.
 
 ## Project structure
 
@@ -214,6 +228,7 @@ guardrails.py                       # token budget, recursion limit, pricing tab
 progress.py                         # rich rendering: live tool/LLM call progress (automatic callback)
 approval.py                         # rich rendering: human-in-the-loop approval prompts (explicit call)
 run.py                              # CLI entrypoint (argparse + orchestration), the only way to run the demo
+graph.py                            # prints the compiled graph as Mermaid text, no server needed
 data/snapshots/                     # real, sourced data (Costco FY2025 10-K, NVIDIA FY2026 10-K, current news)
   COST/filing_10k.md, news.md, financials.json
   NVDA/filing_10k.md, news.md, financials.json
