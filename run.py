@@ -41,7 +41,14 @@ PRICING_PER_MILLION_TOKENS = {
 # Bounds one full CLI invocation (research + synthesis + any reject/retry
 # cycles), not a single request or a fleet of users — this is a single-user
 # demo script, so "per request/user/global" collapses to one knob.
-DEFAULT_MAX_TOKENS = 150_000
+#
+# Raised from 150K after switching data/snapshots/ from terse illustrative
+# summaries to real, denser 10-K/news content on 2026-07-14: a clean run
+# with the real data now costs ~150K tokens on its own (a live run finished
+# at 149,952/150,000, uncomfortably close), leaving almost no headroom for
+# the lead's known tendency to occasionally re-read findings it already
+# has in context despite being told not to.
+DEFAULT_MAX_TOKENS = 200_000
 
 # A super-step is one model-then-tools tick; a clean run takes roughly
 # 10-16. 50 gives headroom for a reject-and-retry cycle or two while still

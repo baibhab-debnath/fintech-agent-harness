@@ -1,10 +1,10 @@
 {
   "ticker": "COST",
-  "fiscal_year": "FY2024 (ended Sept 2024)",
-  "note": "Approximate, illustrative figures based on public filings, rounded for demo purposes. Do not use for real financial decisions.",
-  "revenue_usd_millions": 254453,
-  "prior_year_revenue_usd_millions": 242290,
-  "net_income_usd_millions": 7367,
-  "total_debt_usd_millions": 5377,
-  "total_equity_usd_millions": 24646
+  "fiscal_year": "FY2025 (ended August 31, 2025)",
+  "note": "Real figures from Costco's FY2025 10-K (filed Oct 2025) and Q4 FY2025 earnings release, captured 2026-07 for demo purposes. Reasonably current but not live-verified at request time — do not use for real financial decisions.",
+  "revenue_usd_millions": 275235,
+  "prior_year_revenue_usd_millions": 254453,
+  "net_income_usd_millions": 8099,
+  "total_debt_usd_millions": 7267,
+  "total_equity_usd_millions": 29164
 }
