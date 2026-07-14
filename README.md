@@ -142,7 +142,10 @@ requirements.txt / pyproject.toml   # deps, pytest config
 .env.example                        # OPENAI_API_KEY
 agent.py                            # create_deep_agent(...), subagent configs, interrupt_on
 tools.py                            # read_filing/read_news/read_financials/compute_ratios/publish_memo
-run.py                              # rich-rendered CLI, the only way to run the demo
+paths.py                            # data/memory file locations, ticker resolution
+guardrails.py                       # token budget, recursion limit, pricing table
+ui.py                               # rich rendering: live progress, approval panels
+run.py                              # CLI entrypoint (argparse + orchestration), the only way to run the demo
 data/snapshots/
   COST/filing_10k.md, news.md, financials.json
   NVDA/filing_10k.md, news.md, financials.json

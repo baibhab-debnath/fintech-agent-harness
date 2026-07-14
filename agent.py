@@ -1,11 +1,9 @@
-from pathlib import Path
-
 from dotenv import load_dotenv
 from deepagents import create_deep_agent
 from deepagents.backends import CompositeBackend, FilesystemBackend
 from deepagents.middleware.filesystem import FilesystemPermission
 
-REPO_ROOT = Path(__file__).resolve().parent
+from paths import REPO_ROOT
 
 load_dotenv(REPO_ROOT / ".env")
 

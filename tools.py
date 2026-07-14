@@ -1,41 +1,30 @@
 import json
 from pathlib import Path
 
-SNAPSHOT_DIR = Path(__file__).parent / "data" / "snapshots"
-AVAILABLE_TICKERS = ["COST", "NVDA"]
-MEMORY_PATH = Path(__file__).parent / "memory" / "AGENTS.md"
-
-
-def _snapshot_path(ticker: str, filename: str) -> Path:
-    return SNAPSHOT_DIR / ticker.upper() / filename
-
-
-def _missing_ticker_message(ticker: str) -> str:
-    available = ", ".join(AVAILABLE_TICKERS)
-    return f"No snapshot for ticker '{ticker}'. Available tickers: {available}"
+from paths import MEMORY_PATH, missing_ticker_message, snapshot_path
 
 
 def read_filing(ticker: str) -> str:
     """Read the summarized 10-K filing for a ticker."""
-    path = _snapshot_path(ticker, "filing_10k.md")
+    path = snapshot_path(ticker, "filing_10k.md")
     if not path.exists():
-        return _missing_ticker_message(ticker)
+        return missing_ticker_message(ticker)
     return path.read_text()
 
 
 def read_news(ticker: str) -> str:
     """Read recent news and sentiment summaries for a ticker."""
-    path = _snapshot_path(ticker, "news.md")
+    path = snapshot_path(ticker, "news.md")
     if not path.exists():
-        return _missing_ticker_message(ticker)
+        return missing_ticker_message(ticker)
     return path.read_text()
 
 
 def read_financials(ticker: str) -> str:
     """Read raw reported financial figures (as a JSON string) for a ticker."""
-    path = _snapshot_path(ticker, "financials.json")
+    path = snapshot_path(ticker, "financials.json")
     if not path.exists():
-        return _missing_ticker_message(ticker)
+        return missing_ticker_message(ticker)
     return path.read_text()
 
 
