@@ -10,11 +10,12 @@ from rich.markdown import Markdown as RichMarkdown
 from rich.panel import Panel
 
 from agent import DEFAULT_INTERRUPT_TOOLS, GATEABLE_TOOLS, build_agent
+from approval import handle_interrupt, message_text
 from guardrails import DEFAULT_MAX_TOKENS, RECURSION_LIMIT, TokenBudgetExceeded
-from ui import DemoCallbackHandler, handle_interrupt, message_text
+from progress import DemoCallbackHandler
 
 # LangChain logs its own "Error in X callback" warning before re-raising a
-# handler exception (see DemoCallbackHandler.raise_error in ui.py) —
+# handler exception (see DemoCallbackHandler.raise_error in progress.py) —
 # harmless, but redundant with the Panel we render for the same exception,
 # so quiet just this one logger rather than suppressing logging globally.
 logging.getLogger("langchain_core.callbacks.manager").setLevel(logging.ERROR)

@@ -144,7 +144,8 @@ agent.py                            # create_deep_agent(...), subagent configs, 
 tools.py                            # read_filing/read_news/read_financials/compute_ratios/publish_memo
 paths.py                            # data/memory file locations, ticker resolution
 guardrails.py                       # token budget, recursion limit, pricing table
-ui.py                               # rich rendering: live progress, approval panels
+progress.py                         # rich rendering: live tool/LLM call progress (automatic callback)
+approval.py                         # rich rendering: human-in-the-loop approval prompts (explicit call)
 run.py                              # CLI entrypoint (argparse + orchestration), the only way to run the demo
 data/snapshots/
   COST/filing_10k.md, news.md, financials.json
