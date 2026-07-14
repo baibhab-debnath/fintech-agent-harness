@@ -149,19 +149,6 @@ tr:last-child td { border-bottom: none; }
   border-radius: 0 8px 8px 0;
   font-size: 0.9rem;
 }
-.run-box {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 0.88rem;
-  margin: 1.5rem 0 0;
-}
-.run-box .prompt { color: var(--muted); }
 footer {
   margin-top: 4rem;
   padding-top: 1.5rem;
@@ -257,7 +244,7 @@ footer {
       three permission zones, a <code class="mono">MemorySaver</code> checkpointer holds per-thread
       state for the interrupt/resume cycle, and two independent caps sit alongside everything as a
       safety net.</p>
-    <div class="diagram-card"><svg width="100%" viewBox="0 0 1300 700" role="img" class="ad-diagram" xmlns="http://www.w3.org/2000/svg">
+    <div class="diagram-card"><svg width="100%" viewBox="0 0 1300 740" role="img" class="ad-diagram" xmlns="http://www.w3.org/2000/svg">
 <title>Analyst Desk component architecture</title>
 <desc>run.py drives the deepagents orchestration layer (lead + three subagents + tools), which reads/writes through a CompositeBackend routing to three permission zones, checkpointed in memory, and calls out to OpenAI and optionally LangSmith.</desc>
 <defs><marker id="ad-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ad-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#A32D2D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ad-arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#3B6D11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -278,21 +265,21 @@ footer {
 <path d="M 520 250 L 650 250" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
 <path d="M 810 250 L 650 250" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
 <path d="M 1100 250 L 650 250" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
-<line x1="650" y1="250" x2="650" y2="300" class="arr" marker-end="url(#ad-arrow)"/>
-<rect x="60" y="300" width="1180" height="220" rx="10" class="container"/>
-<text class="tlabel" x="80" y="320" fill="#5F5E5A">CompositeBackend — routes by path prefix, gitignored /findings/ workspace</text>
-<rect x="100" y="342" width="340" height="68" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="270.0" y="367.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">/skills/</text><text class="ts" x="270.0" y="386.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">read-only · FilesystemPermission denies write</text>
-<rect x="480" y="342" width="340" height="68" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/><text class="th" x="650.0" y="367.0" text-anchor="middle" dominant-baseline="central" fill="#633806">/memory/</text><text class="ts" x="650.0" y="386.0" text-anchor="middle" dominant-baseline="central" fill="#854F0B">write denied except via save_house_preference (append-only)</text>
-<rect x="860" y="342" width="340" height="68" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="1030.0" y="367.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">/findings/ &amp; /memo/</text><text class="ts" x="1030.0" y="386.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">workspace/ scratch · /memo/ only via publish_memo</text>
-<rect x="100" y="430" width="340" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="270.0" y="449.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">MemorySaver checkpointer</text><text class="ts" x="270.0" y="468.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">per-thread state, in-process only</text>
-<rect x="480" y="430" width="340" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="650.0" y="449.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">recursion_limit = 50</text><text class="ts" x="650.0" y="468.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">hard cap on graph super-steps</text>
-<rect x="860" y="430" width="340" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="1030.0" y="449.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">--max-tokens (default 150K)</text><text class="ts" x="1030.0" y="468.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">on_llm_end aborts the run over cap</text>
-<line x1="650" y1="520" x2="650" y2="560" class="arr" marker-end="url(#ad-arrow)"/>
-<rect x="60" y="560" width="1180" height="110" rx="10" class="container"/>
-<text class="tlabel" x="80" y="580" fill="#5F5E5A">External dependencies</text>
-<rect x="100" y="600" width="300" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="250.0" y="617.0" text-anchor="middle" dominant-baseline="central" fill="#085041">OpenAI API</text><text class="ts" x="250.0" y="636.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">all lead + subagent LLM calls</text>
-<rect x="440" y="600" width="300" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="590.0" y="617.0" text-anchor="middle" dominant-baseline="central" fill="#085041">LangSmith (optional)</text><text class="ts" x="590.0" y="636.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">LANGCHAIN_TRACING_V2=true</text>
-<rect x="780" y="600" width="340" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="950.0" y="617.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">data/snapshots/*.json,*.md</text><text class="ts" x="950.0" y="636.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">static synthetic COST/NVDA data</text>
+<line x1="650" y1="250" x2="650" y2="340" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="60" y="340" width="1180" height="220" rx="10" class="container"/>
+<text class="tlabel" x="80" y="360" fill="#5F5E5A">CompositeBackend — routes by path prefix, gitignored /findings/ workspace</text>
+<rect x="100" y="382" width="340" height="68" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="270.0" y="407.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">/skills/</text><text class="ts" x="270.0" y="426.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">read-only · FilesystemPermission denies write</text>
+<rect x="480" y="382" width="340" height="68" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/><text class="th" x="650.0" y="407.0" text-anchor="middle" dominant-baseline="central" fill="#633806">/memory/</text><text class="ts" x="650.0" y="426.0" text-anchor="middle" dominant-baseline="central" fill="#854F0B">write denied except via save_house_preference (append-only)</text>
+<rect x="860" y="382" width="340" height="68" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="1030.0" y="407.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">/findings/ &amp; /memo/</text><text class="ts" x="1030.0" y="426.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">workspace/ scratch · /memo/ only via publish_memo</text>
+<rect x="100" y="470" width="340" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="270.0" y="489.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">MemorySaver checkpointer</text><text class="ts" x="270.0" y="508.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">per-thread state, in-process only</text>
+<rect x="480" y="470" width="340" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="650.0" y="489.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">recursion_limit = 50</text><text class="ts" x="650.0" y="508.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">hard cap on graph super-steps</text>
+<rect x="860" y="470" width="340" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="1030.0" y="489.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">--max-tokens (default 200K)</text><text class="ts" x="1030.0" y="508.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">on_llm_end aborts the run over cap</text>
+<line x1="650" y1="560" x2="650" y2="600" class="arr" marker-end="url(#ad-arrow)"/>
+<rect x="60" y="600" width="1180" height="110" rx="10" class="container"/>
+<text class="tlabel" x="80" y="620" fill="#5F5E5A">External dependencies</text>
+<rect x="100" y="640" width="300" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="250.0" y="657.0" text-anchor="middle" dominant-baseline="central" fill="#085041">OpenAI API</text><text class="ts" x="250.0" y="676.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">all lead + subagent LLM calls</text>
+<rect x="440" y="640" width="300" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text class="th" x="590.0" y="657.0" text-anchor="middle" dominant-baseline="central" fill="#085041">LangSmith (optional)</text><text class="ts" x="590.0" y="676.0" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">LANGCHAIN_TRACING_V2=true</text>
+<rect x="780" y="640" width="340" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="950.0" y="657.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">data/snapshots/*.json,*.md</text><text class="ts" x="950.0" y="676.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">real, sourced COST/NVDA data</text>
 </svg></div>
   </section>
 
@@ -331,16 +318,13 @@ footer {
 <rect x="30" y="552" width="240" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="150.0" y="571.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">memo/&lt;TICKER&gt;.md written</text><text class="ts" x="150.0" y="590.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">publish_memo executes for real</text>
 <line x1="410" y1="518" x2="410" y2="552" class="arr" marker-end="url(#ad-arrow)"/>
 <rect x="300" y="552" width="240" height="64" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/><text class="th" x="420.0" y="575.0" text-anchor="middle" dominant-baseline="central" fill="#633806">save_house_preference</text><text class="ts" x="420.0" y="594.0" text-anchor="middle" dominant-baseline="central" fill="#854F0B">appends memory/AGENTS.md, lead revises the memo</text>
-<path d="M 410 616 L 410 660 L 280 660 L 280 415" class="arr-red-dashed" marker-end="url(#ad-arrow-red)" fill="none"/>
-<text class="ts" x="418" y="640" fill="#A32D2D">calls publish_memo again</text>
+<path d="M 540 584 L 1250 584 L 1250 368 L 490 368" class="arr-red-dashed" marker-end="url(#ad-arrow-red)" fill="none"/>
+<text class="ts" x="560" y="574" fill="#A32D2D">calls publish_memo again</text>
 <line x1="150" y1="608" x2="150" y2="660" class="arr" marker-end="url(#ad-arrow)"/>
 <rect x="30" y="660" width="240" height="48" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/><text class="th" x="150.0" y="675.0" text-anchor="middle" dominant-baseline="central" fill="#27500A">Final response panel</text><text class="ts" x="150.0" y="694.0" text-anchor="middle" dominant-baseline="central" fill="#3B6D11">green, with token/cost summary</text>
 <line x1="150" y1="708" x2="150" y2="750" class="arr" marker-end="url(#ad-arrow)"/>
 <rect x="70" y="750" width="420" height="90" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text class="th" x="280.0" y="786.0" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">Anything else unexpected here</text><text class="ts" x="280.0" y="805.0" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">e.g. AIMessage.content came back as a list — the markdown_it crash this session actually hit</text>
-<line x1="280" y1="840" x2="280" y2="870" class="arr" marker-end="url(#ad-arrow)"/>
-<circle cx="280" cy="870" r="0" class="junction"/>
-<path d="M 280 840 L 150 840 L 150 200" class="arr-dashed" marker-end="url(#ad-arrow)" fill="none"/>
-<text class="ts" x="158" y="820" fill="#5F5E5A">memo file exists on disk?</text>
+<text class="ts" x="525" y="735" text-anchor="middle" fill="#5F5E5A">memo file exists on disk?</text>
 <rect x="560" y="750" width="420" height="90" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/><text class="th" x="770.0" y="786.0" text-anchor="middle" dominant-baseline="central" fill="#27500A">yes → render as success anyway</text><text class="ts" x="770.0" y="805.0" text-anchor="middle" dominant-baseline="central" fill="#3B6D11">green panel with the real memo + a dim error footnote, not a scary crash</text>
 <rect x="1010" y="750" width="260" height="90" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/><text class="th" x="1140.0" y="786.0" text-anchor="middle" dominant-baseline="central" fill="#791F1F">no → "Run failed"</text><text class="ts" x="1140.0" y="805.0" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">red panel, re-raised, exit 1</text>
 <path d="M 490 795 L 560 795" class="arr" marker-end="url(#ad-arrow)" fill="none"/>
@@ -368,8 +352,6 @@ footer {
       prompt says not to use it; the model doesn't always listen.
     </div>
   </section>
-
-  <div class="run-box"><span class="prompt">$</span> python run.py COST</div>
 
   <footer>
     Generated for the Analyst Desk conference demo, companion to the <span class="mono">Fin</span>
