@@ -1,7 +1,11 @@
+import os
+
 from dotenv import load_dotenv
 from deepagents import create_deep_agent
 from deepagents.backends import CompositeBackend, FilesystemBackend
 from deepagents.middleware.filesystem import FilesystemPermission
+from langchain_openai import ChatOpenAI
+from pydantic import SecretStr
 
 from paths import REPO_ROOT
 
@@ -33,8 +37,17 @@ WORKSPACE_ROOT = "workspace"
 # Bump this to a larger model if mini turns out unreliable here on a clean
 # test; the request-size blocker that made gpt-4o hit this account's TPM
 # cap is already fixed either way.
-SUBAGENT_MODEL = "openai:gpt-4o-mini"
-LEAD_MODEL = "openai:gpt-4o-mini"
+# Routed through Portkey's gateway (portkey.ai) instead of calling OpenAI
+# directly, for request logging/observability on the TPM-cap issue above.
+# The "@demo-fintech" provider slug is configured in the Portkey dashboard's
+# Model Catalog and carries the underlying OpenAI credential, so no
+# OPENAI_API_KEY is needed here — only PORTKEY_API_KEY.
+SUBAGENT_MODEL = ChatOpenAI(
+    model=os.environ["LLM_MODEL"],
+    base_url="https://api.portkey.ai/v1",
+    api_key=SecretStr(os.environ["PORTKEY_API_KEY"]),
+)
+LEAD_MODEL = SUBAGENT_MODEL
 
 FILINGS_ANALYST = {
     "name": "filings-analyst",

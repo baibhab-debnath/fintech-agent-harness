@@ -11,6 +11,7 @@ dependencies = [
     "rich>=13.7.0",
     "langsmith>=0.10.0",
     "pytest>=8.0.0",
+    "portkey-ai>=2.3.2",
 ]
 
 [tool.pytest.ini_options]
