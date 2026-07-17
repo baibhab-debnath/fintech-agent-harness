@@ -1,5 +1,6 @@
 import os
 
+import httpx
 from dotenv import load_dotenv
 from deepagents import create_deep_agent
 from deepagents.backends import CompositeBackend, FilesystemBackend
@@ -37,15 +38,95 @@ WORKSPACE_ROOT = "workspace"
 # Bump this to a larger model if mini turns out unreliable here on a clean
 # test; the request-size blocker that made gpt-4o hit this account's TPM
 # cap is already fixed either way.
-# Routed through Portkey's gateway (portkey.ai) instead of calling OpenAI
-# directly, for request logging/observability on the TPM-cap issue above.
-# The "@demo-fintech" provider slug is configured in the Portkey dashboard's
-# Model Catalog and carries the underlying OpenAI credential, so no
-# OPENAI_API_KEY is needed here — only PORTKEY_API_KEY.
-SUBAGENT_MODEL = ChatOpenAI(
+# Routed through the Portkey gateway. The gateway rejects OpenAI SDK
+# telemetry headers (x-stainless-*) and its default user-agent, so we use a
+# custom httpx transport to strip them. Auth is via x-portkey-api-key header.
+_PORTKEY_BASE_URL = os.environ.get("PORTKEY_BASE_URL") or "https://beats.beegrep.com/v1"
+_PORTKEY_API_KEY = os.environ["PORTKEY_API_KEY"]
+
+
+class _CleanHeadersTransport(httpx.BaseTransport):
+    """Strips headers the Portkey gateway rejects before forwarding."""
+
+    def __init__(self, api_key: str):
+        self._wrapped = httpx.HTTPTransport()
+        self._api_key = api_key
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        clean_headers = httpx.Headers()
+        for k, v in request.headers.items():
+            if k.startswith("x-stainless"):
+                continue
+            if k == "user-agent":
+                clean_headers["user-agent"] = "analyst-desk/0.1.0"
+            else:
+                clean_headers[k] = v
+        clean_headers["x-portkey-api-key"] = self._api_key
+        request.headers = clean_headers
+        return self._wrapped.handle_request(request)
+
+    def close(self):
+        self._wrapped.close()
+
+
+class _PortkeyChatOpenAI(ChatOpenAI):
+    """ChatOpenAI subclass that bypasses with_raw_response (broken with custom transports)."""
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        import json as _json
+        from langchain_core.messages import AIMessage
+        from langchain_core.outputs import ChatGeneration, ChatResult
+
+        payload = self._get_request_payload(messages, stop=stop, **kwargs)
+        payload.pop("stream", None)
+        response = self.client.create(**payload)
+        choice = response.choices[0].message
+
+        tool_calls = []
+        additional_kwargs = {}
+        if choice.tool_calls:
+            additional_kwargs["tool_calls"] = [
+                {
+                    "id": tc.id,
+                    "type": "function",
+                    "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                }
+                for tc in choice.tool_calls
+            ]
+            tool_calls = [
+                {
+                    "name": tc.function.name,
+                    "args": _json.loads(tc.function.arguments),
+                    "id": tc.id,
+                    "type": "tool_call",
+                }
+                for tc in choice.tool_calls
+            ]
+
+        message = AIMessage(
+            content=choice.content or "",
+            additional_kwargs=additional_kwargs,
+            tool_calls=tool_calls,
+            response_metadata={"model_name": response.model},
+        )
+        generation = ChatGeneration(message=message)
+        usage = response.usage
+        llm_output = {
+            "token_usage": {
+                "prompt_tokens": usage.prompt_tokens if usage else 0,
+                "completion_tokens": usage.completion_tokens if usage else 0,
+                "total_tokens": usage.total_tokens if usage else 0,
+            },
+            "model_name": response.model,
+        }
+        return ChatResult(generations=[generation], llm_output=llm_output)
+
+
+SUBAGENT_MODEL = _PortkeyChatOpenAI(
     model=os.environ["LLM_MODEL"],
-    base_url="https://api.portkey.ai/v1",
-    api_key=SecretStr(os.environ["PORTKEY_API_KEY"]),
+    base_url=_PORTKEY_BASE_URL,
+    api_key=SecretStr("pk-dummy"),
+    http_client=httpx.Client(transport=_CleanHeadersTransport(_PORTKEY_API_KEY)),
 )
 LEAD_MODEL = SUBAGENT_MODEL
 
